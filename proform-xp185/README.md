@@ -23,7 +23,7 @@ takes heart rate from a BLE chest strap instead of the grips.
 
 | Part | Notes |
 |---|---|
-| ESP32 dev board (`esp32dev`) | Classic ESP32 or S3. An ESP32‑C3 Super Mini works with the alternate pin map in the YAML but is tight on pins and RAM with BLE + Wi‑Fi. |
+| ESP32 board | **Default:** Waveshare ESP32‑S3‑Zero on a half‑size Perma‑Proto ([below](#half-size-perma-proto-build-esp32-s3-zero)). The ESP32‑DevKitC V4 (breadboard build) and an ESP32‑C3 Super Mini have their pin maps as comments in the YAML. |
 | 1.3" OLED + EC11 encoder module (Estardyn, SH1116 driver, I2C) | The same module as the scroller project: SDA, SCL, VCC, GND, encoder A/B, PSH, CON (KEY1), BAK (KEY0). |
 | H‑bridge | **Recommended:** two MOSFET half‑bridges from IRF4905 + IRFZ44N + 2N3904 (below). Alternatives: a DRV8833/TB6612 module, or a dual 5 V relay board. |
 | 5 V supply | USB‑C receptacle with **5.1 kΩ from CC1 and CC2 to GND**, 2 A or better. 470 µF + 100 nF at the bridge's motor rail, 100 nF across the motor. |
@@ -40,10 +40,10 @@ takes heart rate from a BLE chest strap instead of the grips.
 | 1 | Motor A | bridge output A |
 | 2 | Motor B | bridge output B |
 | 3 | Pot supply | **3V3** (not 5 V, so the wiper stays inside the ADC range) |
-| 4 | Pot wiper | `pin_pot` (GPIO34) |
+| 4 | Pot wiper | `pin_pot` (GPIO2) |
 | 5 | Pot ground | GND |
 | 6 | Chassis ground | GND (common with 5 and 8 on the console PCB) |
-| 7 | Reed switch | `pin_reed` (GPIO27); internal pull‑up enabled |
+| 7 | Reed switch | `pin_reed` (GPIO1); 10 kΩ pull‑up to 3V3 on the board, internal pull‑up also on |
 | 8 | Reed switch return | GND |
 
 Pins 1/2 reverse polarity across the motor to move the magnets toward or away
@@ -52,17 +52,20 @@ side, so the motor's stall current is under 600 mA.
 
 ### ESP32 pin map (defaults in the YAML `substitutions:`)
 
-| Signal | ESP pin | Notes |
-|---|---|---|
-| Bridge IN1 | GPIO18 | 10 kΩ pull‑down to GND so the motor can't run during boot |
-| Bridge IN2 | GPIO19 | 10 kΩ pull‑down to GND |
-| Pot wiper | GPIO34 | ADC1, input‑only pin |
-| Reed switch | GPIO27 | other side to GND |
-| OLED SDA / SCL | GPIO21 / GPIO22 | 3V3 and GND to the module |
-| Encoder A / B | GPIO16 / GPIO17 | internal pull‑ups |
-| Encoder push (PSH) | GPIO25 | internal pull‑up |
-| Back (BAK / KEY0) | GPIO26 | internal pull‑up |
-| Confirm (CON / KEY1) | GPIO33 | internal pull‑up |
+| Signal | ESP32‑S3‑Zero (default) | DevKitC V4 (breadboard) | Notes |
+|---|---|---|---|
+| Bridge IN1 | GPIO4 | GPIO18 | 10 kΩ pull‑down so the motor can't run during boot |
+| Bridge IN2 | GPIO5 | GPIO19 | same |
+| Pot wiper | GPIO2 | GPIO34 | ADC1 |
+| Reed switch | GPIO1 | GPIO27 | other side to GND |
+| OLED SDA / SCL | GPIO12 / GPIO11 | GPIO21 / GPIO22 | 3V3 and GND to the module |
+| Encoder A / B | GPIO9 / GPIO8 | GPIO16 / GPIO17 | internal pull‑ups |
+| Encoder push (PSH) | GPIO10 | GPIO25 | internal pull‑up |
+| Back (BAK / KEY0) | GPIO7 | GPIO26 | internal pull‑up |
+| Confirm (CON / KEY1) | GPIO13 | GPIO33 | internal pull‑up |
+
+For the DevKitC, set `esp_board: esp32dev` and the pins from the comment
+block in the YAML.
 
 ### Recommended bridge: two MOSFET half‑bridges
 
@@ -129,7 +132,7 @@ Left to right, matching signal flow:
    side, their 2N3904 drivers and 470 Ω / 1 kΩ / 10 kΩ in front of them, the
    470 µF across the rails right there.
 3. **Harness header** (8‑pin) on the edge: 1/2 to the bridge outputs, 3 to
-   3V3, 4 to GPIO34, 5/6/8 to GND, 7 to GPIO27.
+   3V3, 4 to `pin_pot`, 5/6/8 to GND, 7 to `pin_reed`.
 4. **ESP32** in the middle, GPIO side facing the bridge.
 5. **OLED/encoder module** on a 4‑pin + 5‑pin header (or a short ribbon) so it
    can mount on the desk edge; keep the I2C leads under ~30 cm.
@@ -167,6 +170,57 @@ pins and a `net` connection target
 then add it in KiCad. The YAML wirestudio renders is a skeleton;
 `desk-bike.yaml` is the real firmware (control loop, display pages, ride
 tracking).
+
+## Half-size Perma-Proto build (ESP32-S3-Zero)
+
+![Half-size Perma-Proto layout](perma-half/layout.png)
+
+(Editable SVG: `perma-half/layout.svg`. `perma-half/draw_layout.py` holds
+every part and wire by hole label and draws the picture and the tables from
+that data; edit it there and re-run.)
+
+The whole controller fits an Adafruit half‑size Perma‑Proto (product 1609,
+81 × 51 mm). Holes are named by the board's own silkscreen: columns 1–30,
+rows J–F above the centre channel and E–A below. Each column is two 5‑hole
+strips, F–J and A–E, and they are not joined across the channel.
+
+- **U1, ESP32‑S3‑Zero**, plugs into two 1×9 female headers at C1–C9 and
+  G1–G9. Its rows are 15.24 mm (0.6 in) apart, so they straddle the channel
+  on rows C and G. The USB‑C sits at the left edge for flashing, and the
+  left mounting screw is reached by unplugging the module. The right‑hand
+  header (TX, RX, GP13…GP7) faces up; GP13…GP7 then GND and 3V3 come out on
+  J1 at I3–I11 in the OLED/EC11 module's own pin order (CON SDA SCL PSH TRA
+  TRB BAK GND VCC), so the cable is a straight 9‑way Dupont lead.
+- **Rails:** both + rails are 5 V and both − rails are GND, tied at columns
+  27 and 28. The USB‑C breakout comes in at BP30 / BN30. There is no 3V3
+  rail: 3V3 is the U1 strip at column 3 plus the J1 VCC strip at column 11,
+  joined by one wire on the solder side.
+- **D1 (1N5817)** feeds U1's 5V pin from the rail. It lets you plug a laptop
+  into the S3‑Zero while the supply is connected without back‑feeding
+  either one, and the laptop can't drive the motor. A 1N4001 also works
+  (U1 then sees about 4.2 V, still fine for its LDO).
+- **Bridge:** half‑bridge A in columns 13–18, B in 20–25. Each P‑FET stands
+  in row J and its N‑FET in row A, in the same three columns (G D S). Short
+  jumpers carry the gate and motor nets across the channel. Every TO‑220
+  stands with its metal tab toward the top edge. The 2N3904 drivers sit in
+  row C with the flat face toward row A. The 10 kΩ boot pull‑down goes from
+  base to emitter rather than from the GPIO to GND. The effect is the same:
+  a floating GPIO leaves the transistor off and both motor pins grounded.
+- **Source links:** the source leg of each MOSFET is linked to its rail on
+  the solder side, from the leg's own pad (or bend the leg over to the rail
+  pad).
+- **Cat‑6 pigtail (T568B), RJ45 pin = harness pin:** 1 white/orange H17
+  (motor A), 2 orange H24 (motor B), 3 white/green J11 (pot 3V3), 4 blue B5
+  (wiper, 100 nF to GND at the pin), 5 white/blue B2 (pot GND, at U1's GND
+  pin), 6 green BN26 (chassis), 7 white/brown A4 (reed, 10 kΩ pull‑up),
+  8 brown BN6 (reed return). Each signal stays twisted with its return.
+
+The full wire list, jumper list and parts list are printed under the
+drawing. A netlist check run over the same data confirms every net and finds
+no shorts.
+
+The printed enclosure in `enclosure/` is sized for the full‑size board and
+needs a new tray for this one.
 
 ## Breadboard build (830-point)
 

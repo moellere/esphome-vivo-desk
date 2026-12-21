@@ -26,22 +26,29 @@ substitutions:
   lcd_width: '128'
   lcd_height: '64'
 
-  # --- Pin map: ESP32 (esp32dev) <-> bike harness + OLED/encoder module -----
-  # All safe at boot; ADC on ADC1 (GPIO32-39) so it works alongside Wi-Fi.
-  pin_bridge_in1: GPIO18   # H-bridge input 1 (10k pull-down to GND)
-  pin_bridge_in2: GPIO19   # H-bridge input 2 (10k pull-down to GND)
-  pin_pot: GPIO34          # brake motor feedback pot wiper (pot ends on 3V3 / GND)
-  pin_reed: GPIO27         # crank reed switch, other side to GND
-  pin_sda: GPIO21          # OLED I2C SDA
-  pin_scl: GPIO22          # OLED I2C SCL
-  pin_enc_a: GPIO16        # rotary encoder phase A (CLK)
-  pin_enc_b: GPIO17        # rotary encoder phase B (DT)
-  pin_button: GPIO25       # encoder push-button (PSH)
-  pin_back: GPIO26         # "Back" tactile button (BAK / KEY0)
-  pin_confirm: GPIO33      # "Confirm" tactile button (CON / KEY1)
-  # ESP32-C3 Super Mini alternative (untested; needs logger on USB_SERIAL_JTAG
-  # so GPIO20/21 are free): in1 GPIO20, in2 GPIO21, pot GPIO4, reed GPIO5,
-  # sda 6, scl 7, enc_a 2, enc_b 0, button 1, back 10, confirm 3.
+  # --- Board and pin map -----------------------------------------------------
+  # Default: Waveshare ESP32-S3-Zero on the half-size Perma-Proto build
+  # (perma-half/). GP1/GP2 are ADC1; GP13..GP7 run straight to the OLED/EC11
+  # header in its own pin order; logs go to the S3's native USB.
+  esp_board: esp32-s3-devkitc-1
+  pin_bridge_in1: GPIO4    # H-bridge input 1 (10k base pull-down on the board)
+  pin_bridge_in2: GPIO5    # H-bridge input 2
+  pin_pot: GPIO2           # brake motor feedback pot wiper (pot ends on 3V3 / GND)
+  pin_reed: GPIO1          # crank reed switch, other side to GND (10k pull-up)
+  pin_sda: GPIO12          # OLED I2C SDA
+  pin_scl: GPIO11          # OLED I2C SCL
+  pin_enc_a: GPIO9         # rotary encoder phase A (TRA)
+  pin_enc_b: GPIO8         # rotary encoder phase B (TRB)
+  pin_button: GPIO10       # encoder push-button (PSH)
+  pin_back: GPIO7          # "Back" tactile button (BAK / KEY0)
+  pin_confirm: GPIO13      # "Confirm" tactile button (CON / KEY1)
+  # ESP32-DevKitC V4 (the 830-point breadboard build): esp_board esp32dev,
+  # in1 GPIO18, in2 GPIO19, pot GPIO34, reed GPIO27, sda 21, scl 22,
+  # enc_a 16, enc_b 17, button 25, back 26, confirm 33.
+  # ESP32-C3 Super Mini (untested; needs logger on USB_SERIAL_JTAG so
+  # GPIO20/21 are free): esp_board esp32-c3-devkitm-1, in1 GPIO20, in2 GPIO21,
+  # pot GPIO4, reed GPIO5, sda 6, scl 7, enc_a 2, enc_b 0, button 1, back 10,
+  # confirm 3.
 
   # --- bridge type -----------------------------------------------------------
   bridge_active_low: "false"  # "true" for relay boards whose IN pins energise when pulled low
@@ -75,7 +82,7 @@ substitutions:
   hrm_mac: "00:00:00:00:00:00"  # BLE strap MAC; ESPHome logs nearby devices at boot
 
 esp32:
-  board: esp32dev
+  board: ${esp_board}
   framework:
     type: esp-idf
 
