@@ -592,7 +592,7 @@ display:
           it.printf(127, 0, id(font3), TextAlign::TOP_RIGHT, "%.0f rpm", rpm);
 
           // Row 2: ride clock, big
-          it.printf(64, 16, id(font2), TextAlign::TOP_CENTER, "%02u:%02u", s / 60, s % 60);
+          it.printf(64, 16, id(font2), TextAlign::TOP_CENTER, "%02u:%02u", (unsigned) (s / 60), (unsigned) (s % 60));
           if (id(moving)) it.print(127, 24, id(font1), TextAlign::TOP_RIGHT, "MOT");
 
           // Row 3: distance (left) / heart rate (right) / clock (middle)
