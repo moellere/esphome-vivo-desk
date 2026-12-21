@@ -36,14 +36,14 @@ NET_COLOUR = {
 
 # Strips with a net: (column, half) -> (net class, label). half "T" = F-J, "B" = A-E
 STRIPS = {
-    (3, "T"): ("GPIO", "GP13"), (4, "T"): ("GPIO", "GP12"), (5, "T"): ("GPIO", "GP11"),
-    (6, "T"): ("GPIO", "GP10"), (7, "T"): ("GPIO", "GP9"), (8, "T"): ("GPIO", "GP8"),
-    (9, "T"): ("GPIO", "GP7"), (10, "T"): ("GND", "GND"), (11, "T"): ("3V3", "3V3"),
+    (1, "T"): ("5V_ESP", "5V in"), (2, "T"): ("GND", "GND"), (3, "T"): ("3V3", "3V3"),
+    (4, "T"): ("GPIO", "GP13"), (5, "T"): ("GPIO", "GP12"), (6, "T"): ("GPIO", "GP11"),
+    (7, "T"): ("GPIO", "GP10"), (8, "T"): ("GPIO", "GP9"), (9, "T"): ("GPIO", "GP8"),
+    (10, "T"): ("GPIO", "BAK"), (11, "T"): ("GND", "GND"), (12, "T"): ("3V3", "3V3"),
     (16, "T"): ("GATE", "gate A"), (17, "T"): ("OUT", "MOTOR A"), (18, "T"): ("+5V", "+5V"),
     (23, "T"): ("GATE", "gate B"), (24, "T"): ("OUT", "MOTOR B"), (25, "T"): ("+5V", "+5V"),
-    (1, "B"): ("5V_ESP", "5V in"), (2, "B"): ("GND", "GND"), (3, "B"): ("3V3", "3V3"),
-    (4, "B"): ("GPIO", "GP1 reed"), (5, "B"): ("GPIO", "GP2 pot"),
-    (7, "B"): ("GPIO", "GP4 IN1"), (8, "B"): ("GPIO", "GP5 IN2"),
+    (3, "B"): ("GPIO", "GP1 BAK"), (6, "B"): ("GPIO", "GP4 IN1"), (7, "B"): ("GPIO", "GP5 IN2"),
+    (8, "B"): ("GPIO", "GP6 pot"), (9, "B"): ("GPIO", "GP7 reed"), (10, "B"): ("3V3", "3V3"),
     (13, "B"): ("GPIO", "IN1"), (14, "B"): ("GND", "GND"), (15, "B"): ("BASE", "base A"),
     (16, "B"): ("GATE", "gate A"), (17, "B"): ("OUT", "MOTOR A"), (18, "B"): ("GND", "GND"),
     (20, "B"): ("GPIO", "IN2"), (21, "B"): ("GND", "GND"), (22, "B"): ("BASE", "base B"),
@@ -54,8 +54,8 @@ RAILS = {"TN": ("GND", "#2b6cd6"), "TP": ("+5V", "#d63a2b"),
 
 # Parts: ref, kind, value, holes (in pin order), note
 PARTS = [
-    ("U1", "s3zero", "Waveshare ESP32-S3-Zero", [], "in 2x 1x9 female headers C1-C9 and G1-G9, USB-C at the left edge"),
-    ("J1", "header", "1x9 male header", [f"I{c}" for c in range(3, 12)], "OLED/EC11 module cable"),
+    ("U1", "s3zero", "ESP32-S3 Super Mini", [], "in 2x 1x9 female headers C1-C9 and G1-G9, USB-C at the left edge"),
+    ("CN1", "header", "1x9 male header", [f"I{c}" for c in range(4, 13)], "OLED/EC11 module cable"),
     ("Q1", "to220", "IRF4905", ["J16", "J17", "J18"], "P-FET A: G D S, tab toward the top edge"),
     ("Q2", "to220", "IRFZ44N", ["A16", "A17", "A18"], "N-FET A: G D S, tab toward the top edge"),
     ("Q3", "to92", "2N3904", ["C14", "C15", "C16"], "driver A: E B C"),
@@ -68,30 +68,32 @@ PARTS = [
     ("R4", "res", "470R", ["G23", "G25"], "gate B pull-up to +5V"),
     ("R5", "res", "1k", ["D20", "D22"], "IN2 to base B"),
     ("R6", "res", "10k", ["E21", "E22"], "base B to GND (motor off at boot)"),
-    ("R7", "res", "10k", ["B3", "B4"], "reed pull-up to 3V3"),
+    ("R7", "res", "10k", ["B9", "B10"], "reed pull-up to 3V3"),
     ("C1", "elco", "470uF 10V", ["TP30", "TN30"], "bulk, + on TP"),
     ("C2", "cap", "100nF", ["I17", "I24"], "across the motor"),
-    ("C3", "cap", "100nF", ["A5", "BN5"], "pot wiper filter"),
+    ("C3", "cap", "100nF", ["A8", "BN8"], "pot wiper filter"),
     ("C4", "cap", "100nF", ["TP21", "TN21"], "bridge rail"),
-    ("C5", "cap", "100nF", ["H10", "H11"], "3V3 at the module header"),
-    ("D1", "diode", "1N5817", ["A1", "BP1"], "cathode (band) in A1: +5V rail to U1 5V, blocks USB backfeed"),
+    ("C5", "cap", "100nF", ["H11", "H12"], "3V3 at the module header"),
+    ("D1", "diode", "1N5817", ["J1", "TP1"], "cathode (band) in J1: +5V rail to U1 5V, blocks USB backfeed"),
 ]
 
 # Wires: from, to, side ("top" insulated jumper / "under" on the solder side), note, heavy
 WIRES = [
-    ("B7", "B13", "top", "IN1 (GP4) to R2", False),
-    ("A2", "BN2", "top", "U1 GND to rail", False),
+    ("J2", "TN2", "top", "U1 GND to rail (hops TP)", False),
+    ("J11", "TN11", "top", "header GND to rail (hops TP)", False),
     ("A14", "BN14", "top", "Q3 emitter to GND", False),
     ("A21", "BN21", "top", "Q6 emitter to GND", False),
     ("E16", "F16", "top", "gate A across the channel", False),
     ("E17", "F17", "top", "MOTOR A across the channel", True),
     ("E23", "F23", "top", "gate B across the channel", False),
     ("E24", "F24", "top", "MOTOR B across the channel", True),
-    ("J10", "TN10", "top", "header GND to rail (hops TP)", False),
     ("TN27", "BN27", "top", "GND: top rail to bottom rail", True),
     ("TP28", "BP28", "top", "+5V: top rail to bottom rail", True),
-    ("A3", "G11", "under", "3V3 to the header VCC strip", False),
-    ("B8", "B20", "under", "IN2 (GP5) to R5", False),
+    ("I3", "G12", "under", "3V3 to the header VCC strip", False),
+    ("H3", "E10", "under", "3V3 to the bottom 3V3 strip", False),
+    ("A3", "G10", "under", "BAK (GP1) to the header", False),
+    ("B6", "B13", "under", "IN1 (GP4) to R2", False),
+    ("B7", "B20", "under", "IN2 (GP5) to R5", False),
     ("J18", "TP18", "under", "Q1 source to +5V", True),
     ("J25", "TP25", "under", "Q4 source to +5V", True),
     ("A18", "BN18", "under", "Q2 source to GND", True),
@@ -102,21 +104,25 @@ WIRES = [
 EXTERNAL = [
     ("RJ1", "H17", ("#ffffff", "#f28c28"), "RJ45 1 white/orange: motor A"),
     ("RJ2", "H24", ("#f28c28", "#f28c28"), "RJ45 2 orange: motor B"),
-    ("RJ3", "J11", ("#ffffff", "#2e9e44"), "RJ45 3 white/green: pot supply 3V3"),
-    ("RJ4", "B5", ("#2b6cd6", "#2b6cd6"), "RJ45 4 blue: pot wiper"),
-    ("RJ5", "B2", ("#ffffff", "#2b6cd6"), "RJ45 5 white/blue: pot GND"),
+    ("RJ3", "C10", ("#ffffff", "#2e9e44"), "RJ45 3 white/green: pot supply 3V3"),
+    ("RJ4", "B8", ("#2b6cd6", "#2b6cd6"), "RJ45 4 blue: pot wiper"),
+    ("RJ5", "H2", ("#ffffff", "#2b6cd6"), "RJ45 5 white/blue: pot GND"),
     ("RJ6", "BN26", ("#2e9e44", "#2e9e44"), "RJ45 6 green: chassis GND"),
-    ("RJ7", "A4", ("#ffffff", "#8b5a2b"), "RJ45 7 white/brown: reed switch"),
-    ("RJ8", "BN6", ("#8b5a2b", "#8b5a2b"), "RJ45 8 brown: reed return"),
+    ("RJ7", "A9", ("#ffffff", "#8b5a2b"), "RJ45 7 white/brown: reed switch"),
+    ("RJ8", "BN9", ("#8b5a2b", "#8b5a2b"), "RJ45 8 brown: reed return"),
     ("V+", "BP30", ("#d63a2b", "#d63a2b"), "USB-C breakout VBUS (+5V)"),
     ("V-", "BN30", ("#222222", "#222222"), "USB-C breakout GND"),
 ]
 
+# ESP32-S3 Super Mini, USB-C toward column 1. Seen from above with USB at the
+# top, its left header is TX RX 1-7 and its right header 5V GND 3V3 13-8;
+# turned USB-left, the right header faces up (row G) and the left one down.
 U1_COLS = range(1, 10)
-S3_BOTTOM = ["5V", "GND", "3V3", "1", "2", "3", "4", "5", "6"]       # row C, cols 1-9
-S3_TOP = ["TX", "RX", "13", "12", "11", "10", "9", "8", "7"]         # row G, cols 1-9
-J1_COLS = range(3, 12)
+S3_BOTTOM = ["TX", "RX", "1", "2", "3", "4", "5", "6", "7"]          # row C, cols 1-9
+S3_TOP = ["5V", "GND", "3V3", "13", "12", "11", "10", "9", "8"]      # row G, cols 1-9
+J1_COLS = range(4, 13)
 LABEL_BELOW = {"R7"}
+LABEL_LEFT = {"C3"}
 HEADER = ["CON", "SDA", "SCL", "PSH", "TRA", "TRB", "BAK", "GND", "VCC"]
 
 
@@ -232,9 +238,9 @@ def draw_s3zero(s):
     s.rect(x1 - 1.2 * MM, ym - 4.5 * MM, 7.3 * MM, 9.0 * MM, fill="#b8bcc2", stroke="#666", rx=4)
     s.text(x1 + 2.4 * MM, ym + 4, "USB-C", size=10, anchor="middle", rotate=-90, fill="#222",
            weight="bold")
-    s.text((x1 + x2) / 2 + 30, ym - 8, "U1  ESP32-S3-Zero", size=13, anchor="middle",
+    s.text((x1 + x2) / 2 + 30, ym - 8, "U1  ESP32-S3 Super Mini", size=13, anchor="middle",
            fill="#ffffff", weight="bold")
-    s.text((x1 + x2) / 2 + 30, ym + 10, "Waveshare, in a socket", size=10, anchor="middle",
+    s.text((x1 + x2) / 2 + 30, ym + 10, "in 2 x 1x9 sockets", size=10, anchor="middle",
            fill="#dbe7f5")
     for i, c in enumerate(U1_COLS):
         for y, lab, dy in ((yc, S3_BOTTOM[i], -0.62 * P), (yg, S3_TOP[i], 0.82 * P)):
@@ -249,7 +255,7 @@ def draw_header(s):
            fill="#222", rx=3, opacity=0.85)
     for i, c in enumerate(J1_COLS):
         s.rect(col_x(c) - 0.13 * P, y - 0.13 * P, 0.26 * P, 0.26 * P, fill="#e6c34a")
-    s.text(col_x(a) - 0.6 * P, y + 4, "J1", size=12, anchor="end", fill="#000", weight="bold")
+    s.text(col_x(a) - 0.6 * P, y + 4, "CN1", size=12, anchor="end", fill="#000", weight="bold")
     for i, c in enumerate(J1_COLS):
         s.text(col_x(c), y - 0.55 * P, HEADER[i], size=8, anchor="middle", fill="#000",
                weight="bold")
@@ -306,8 +312,10 @@ def two_pin(s, kind, ref, value, holes):
         s.text(lx, ly, f"{ref} {value}", size=10, anchor=anchor, fill="#5a3a10", weight="bold")
     elif kind == "cap":
         s.circle(mx, my, 0.27 * P, fill="#e8a33a", stroke="#9a6010")
-        lx = mx + 0.38 * P
-        s.text(lx, my + 4, f"{ref} {value}", size=10, fill="#7a4a00", weight="bold")
+        left = ref in LABEL_LEFT
+        lx = mx - 0.38 * P if left else mx + 0.38 * P
+        s.text(lx, my + 4, f"{ref} {value}", size=10, anchor="end" if left else "start",
+               fill="#7a4a00", weight="bold")
     elif kind == "elco":
         s.circle(mx, my, 4.0 * MM, fill="#20304a", stroke="#000", width=1.5, opacity=0.85)
         s.text(mx, my - 2, ref, size=11, anchor="middle", fill="#fff", weight="bold")
@@ -379,7 +387,7 @@ def table(s, x, y, title, rows, widths, size=11):
 def main():
     W, H = 1700, 1270
     s = Svg(W, H)
-    s.text(X0, 40, "Desk-bike controller on a half-size Perma-Proto, ESP32-S3-Zero", size=22,
+    s.text(X0, 40, "Desk-bike controller on a half-size Perma-Proto, ESP32-S3 Super Mini", size=22,
            weight="bold")
     s.text(X0, 66, "Top view, component side. Holes are named by the board's silkscreen (column "
            "1-30, row A-J); each column is two 5-hole strips, F-J and A-E, not joined across "
@@ -433,7 +441,9 @@ def main():
                  "headers (C1-C9, G1-G9). Its USB-C",
                  "sits at the left edge for flashing.",
                  "Unplug it to reach the left",
-                 "mounting screw.",
+                 "mounting screw. Test-fit the",
+                 "module in both sockets before",
+                 "soldering them (rows 0.6 in apart).",
                  "",
                  "Source legs (S) of Q1, Q2, Q4, Q5:",
                  "link each from its own pad to the",
@@ -445,8 +455,8 @@ def main():
     ty = Y0 + BOARD_H + 80
     rows = [("Tag", "Hole", "Wire")] + [(t, h, lab) for t, h, _, lab in EXTERNAL]
     end1 = table(s, X0, ty, "Off-board wires", rows, [46, 56, 300])
-    hdr = [("J1 pin", "Hole", "Module", "ESP")]
-    esp = ["GP13", "GP12", "GP11", "GP10", "GP9", "GP8", "GP7", "GND", "3V3"]
+    hdr = [("CN1 pin", "Hole", "Module", "ESP")]
+    esp = ["GP13", "GP12", "GP11", "GP10", "GP9", "GP8", "GP1", "GND", "3V3"]
     hdr += [(str(i + 1), f"I{c}", HEADER[i], esp[i]) for i, c in enumerate(J1_COLS)]
     end1 = table(s, X0, end1 + 18, "OLED/EC11 cable (straight 9-way, same order both ends)", hdr,
                  [56, 56, 70, 60])
