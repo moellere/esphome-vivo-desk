@@ -17,6 +17,7 @@ Perma-Proto (product 1609).
 | `../desk-bike.yaml` | Firmware pin map (`substitutions:`) kept in step with the board. Validated with `esphome config` and a full compile. |
 | `../README.md` | Build notes for the board, using the same hole names. |
 | `enclosure/` | A printed tray and lid generated from the same board geometry, with its own fit check (see "Enclosure output" below). |
+| `enclosure/compare_ref.py` | Measures a reference part by slicing it, and compares a generated feature against it by volume (see "Copying a reference part"). |
 
 The sheet holds:
 
@@ -67,6 +68,7 @@ The sheet holds:
   - the module is socketed and may sit at the board edge;
   - wires may run on the solder side;
   - the Cat-6 conductors are soldered straight to holes.
+- **A reference part from the user,** for the enclosure: `keystone_extended_locks.stl`, a 45 × 45 mm keystone plate they had already printed and used. It isn't committed here; it's the user's file. Its cage was copied into the tray rather than designed from the keystone standard (see "Copying a reference part").
 
 ## Data model
 
@@ -226,7 +228,7 @@ headless Chromium.
   - the USB-C opening, at the module's end, its centre line and the height of its sockets;
   - the opening is sized for the cable's overmold, because the receptacle sits about 4 mm behind the outside of the wall.
 - **Ports in a bay past the board:**
-  - a keystone cage copied from a plate the user had already printed and proven: the opening, panel thickness, lead-in chamfer, sleeve and lock ridges were measured from its STL by slicing it, then checked by aligning the tray with the plate and comparing volumes (about 1 mm³ apart, out of 1,061 mm³);
+  - a keystone cage copied from the user's proven plate (see "Copying a reference part" below);
   - a USB-C power breakout with an outside pocket so the plug seats.
 - **Fit check:** the tray and lid are intersected with stand-in blocks for:
   - the board and the parts on it;
@@ -237,9 +239,37 @@ headless Chromium.
   - a USB-C plug.
 
   The blocks are also checked against each other, and the board must bear on its seat. A broken parameter set (bay too short) was used to confirm the check reports clashes. The C6 swap changed only the module stand-in and its receptacle offset; the STLs came out identical.
+
+  **A stand-in must not be derived from the feature it checks.** The first stand-in for the jack in the cage was sized from the cage's own parameters (inside width minus a margin, between the ridges). A negative test with ridges 3 mm tall still printed FIT OK, because the stand-in shrank with them. The stand-in is now a fixed 14.5 × 19.8 mm jack body (`ks_jack`). With it, a 14 mm cage or 3 mm ridges are reported as clashes, and the real parameters pass.
 - **Fit-test pieces:** the keystone cage and both USB-C openings, cut from the tray itself so they match it exactly, to confirm the critical dimensions before printing the whole tray.
 
-  An earlier version printed three keystone opening sizes, since no keystone had been proven yet. The user's plate replaced that guesswork, which is why a reference part from the user is worth asking for.
+  An earlier version printed a separate coupon with three keystone opening sizes, since no keystone had been proven yet. Cutting the pieces from the tray means the test print can't drift from the real part.
+
+## Copying a reference part
+
+The user supplied the STL of a keystone plate they had printed and used. A
+proven part settles questions a standard can't: how tight the opening is on
+their printer, and where the lock ridges sit for their jacks. So its geometry
+was copied, not re-derived. Steps:
+
+1. **Measure by slicing.** `compare_ref.py sections` slices the STL midway between each pair of distinct vertex heights and prints each outline and hole. For this plate:
+
+   | Depth from the front face (mm) | Section | Reading |
+   |---|---|---|
+   | 0–0.85 | 45 × 45 plate, 15.0 × 16.0 hole | opening |
+   | 0.85–1.25 | hole grows to 16.8 tall | 0.4 mm 45° lead-in on the back of the 15 mm edges |
+   | 1.25–11.25 | 17 × 25 ring, 15 × 23 hole | 10 mm sleeve, 1 mm walls; inside reaches 1.5 mm past the opening on one side and 5.5 mm on the other |
+   | 9.4–10.25 | hole narrows to 20.4 tall | a 1.3 mm lock ridge across each long wall, rounded at its ends |
+
+   Ray casts across the sleeve at several widths confirmed that the ridges run the full 15 mm.
+2. **Record each value as a named parameter** (`ks_w`, `ks_h`, `ks_panel`, `ks_chamfer`, `ks_sleeve`, `ks_sleeve_wall`, `ks_short`, `ks_long`, `ks_ridge_at`, `ks_ridge_len`, `ks_ridge_h`), with a comment naming the source file. Measurements are relative to the panel's back face, which is where the tray's wall differs from the plate.
+3. **Rebuild the feature in the host part:**
+   - The opening is cut through a panel of the plate's thickness.
+   - The thicker tray wall is pocketed behind it to the sleeve's inside outline.
+   - The sleeve and ridges are added after the cuts.
+   - Changes made only to suit printing: a solid base under the sleeve down to the floor, so the tray still prints open side up without supports, and square ridge ends.
+4. **Compare by volume.** `compare_ref.py compare` moves the tray into the plate's frame, crops both to the cage region, and reports the volume found only in each. The result was 1.05 mm³ only in the plate and 0.95 mm³ only in the tray, out of 1,061 mm³; that is the rounding of the ridge ends. The previous tray, run through the same comparison, showed 789 mm³ missing and 62 mm³ extra, so the measure does tell a match from a mismatch.
+5. **Orientation is an assumption to state.** The plate doesn't show which way up the jack goes. The tray puts the sleeve's long side up, as the latch side, and the build notes say so.
 
 ## What WireStudio would need
 
@@ -255,7 +285,8 @@ headless Chromium.
 | DRC on the placed board | The checks:<ul><li>net continuity and shorts;</li><li>pins not named in any net (catches an omitted pin left in place);</li><li>holes used twice;</li><li>a header or tall part under a socketed module;</li><li>a top jumper crossing a part;</li><li>a strapping pin whose signal can be at the wrong level at reset (an encoder phase on GP9);</li><li>an on-board load on a pulled-up input (the LED on GP15);</li><li>a boot-noisy pin (TX) driving an output stage;</li><li>a pot on a non-ADC1 pin.</li></ul> |
 | Off-board conductor model | Connector, pin, wire colour standard (T568B), the hole each lands on, and pairing (signal and return). |
 | Output sheet | SVG and PNG with the drawing, legend and the four tables, plus the netlist report. |
-| Enclosure (optional) | Tray and lid generated from the board profile, the module footprint and part-height envelopes, with the fit check and fit-test pieces. Accept a reference part (an STL the user has proven) for a feature like a keystone, and copy it rather than guess. |
+| Enclosure (optional) | Tray and lid generated from the board profile, the module footprint and part-height envelopes, with the fit check and fit-test pieces cut from the real parts. Stand-ins for the fit check are fixed part sizes, never derived from the feature they check. |
+| Reference parts | Accept an STL the user has proven for a feature (a keystone plate, a connector bezel), measure it by slicing, store the values as named parameters with the source, rebuild the feature in the host part, and report the volume difference against the reference after alignment. Ask for one whenever a feature's fit depends on the user's printer or hardware. |
 | Firmware round trip | Emit or check the ESPHome `substitutions:` pin map against the placed board so they can't drift apart. |
 
 The data in `draw_layout.py` is a ready-made fixture for all of these: one
