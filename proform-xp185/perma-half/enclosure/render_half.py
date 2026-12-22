@@ -34,7 +34,7 @@ tray, lid = load("tray.stl"), load("lid.stl")
 zt = tray.bounds[1][2]                                   # lid underside
 board = blk(81, 51, 1.6, 0, 0, 6.0)
 parts = [blk(9, 4.5, 19.5, x, y, 7.6) for x in (3.82, 21.6) for y in (14.0, -14.0)]   # TO-220s, columns 17 / 24, rows J / A
-esp = blk(22.5, 18, 15.5, -27.5, -1.27, 7.6)
+esp = blk(25.6, 18, 15.5, -25.4, -1.27, 7.6)   # C6 Super Mini on its sockets
 ks = blk(33, 16.7, 20.2, 77.4 - 16.5, 12.0, 6.0)
 usb = blk(15, 12, 3.2, 69.0, -14.0, 7.4)
 module = blk(66, 36, 15, (tray.bounds[0][0] + tray.bounds[1][0]) / 2, 0, zt - 22)
@@ -43,7 +43,7 @@ GREY, BLUE, GREEN, DARK, AMBER, PCB = "#d4d7dd", "#7f9fd6", "#2f8a4c", "#2b2f36"
 scenes = {
     "tray": dict(w=1500, h=560, views=[
         dict(objs=[obj(tray, GREY)], cam=[150, -150, 120], title="+X end: keystone snap-in and USB-C power"),
-        dict(objs=[obj(tray, GREY)], cam=[-160, 120, 110], title="-X end: ESP32-S3 Super Mini USB-C"),
+        dict(objs=[obj(tray, GREY)], cam=[-160, 120, 110], title="-X end: ESP32-C6 Super Mini USB-C"),
         dict(objs=[obj(tray, GREY), obj(board, GREEN, 0.95)], cam=[0, -70, 240], title="top: board on its posts and ledge"),
     ]),
     "assembly": dict(w=1500, h=620, views=[
