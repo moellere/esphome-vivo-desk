@@ -16,6 +16,7 @@ Perma-Proto (product 1609).
 | `check_netlist.py` | A netlist check over the same data. It prints `NETLIST OK` or lists the problems, and exits non-zero on a problem. |
 | `../desk-bike.yaml` | Firmware pin map (`substitutions:`) kept in step with the board. Validated with `esphome config` and a full compile. |
 | `../README.md` | Build notes for the board, using the same hole names. |
+| `enclosure/` | A printed tray and lid generated from the same board geometry, with its own fit check (see "Enclosure output" below). |
 
 The sheet holds:
 
@@ -44,7 +45,8 @@ The sheet holds:
 - **Module pinout** (ESP32-C6 Super Mini), in physical order per header with USB at the top, read from the vendor's pinout drawing:
   - left header: TX, RX, GP0–GP7;
   - right header: 5V, GND, 3V3, GP20, GP19, GP18, GP15, GP14, GP9, GP8;
-  - header rows taken as 0.6 in apart.
+  - header rows taken as 0.6 in apart;
+  - body 25.6 × 18 mm, with the USB-C receptacle on the component side at one short end.
 
   Constraints added with it:
   - strapping pins 4, 5, 8, 9 and 15, with GP9 as the BOOT strap;
@@ -76,6 +78,11 @@ STRIPS   = {(col, "T"|"B"): (net_class, label)}            # tint + label per 5-
 PARTS    = [(ref, kind, value, [holes in pin order], note)]
 WIRES    = [(from_hole, to_hole, "top"|"under", note, heavy)]
 EXTERNAL = [(tag, hole, colour, note)]                      # off-board conductors
+
+U1_COLS    = range(1, 11)                                   # columns the module's pins occupy
+MOD_BOTTOM = ["TX", "RX", "0", "1", "2", "3", "4", "5", "6", "7"]          # row C, USB end first
+MOD_TOP    = ["5V", "GND", "3V3", "20", "19", "18", "15", "14", "9", "8"]  # row G
+MOD_OMIT   = {"15", "9"}                                    # pins left off the module's header
 ```
 
 - **Pin order is fixed per package**, so the hole list alone carries the
@@ -85,6 +92,10 @@ EXTERNAL = [(tag, hole, colour, note)]                      # off-board conducto
   its strip (column plus half) or its rail. A wire joins two strips. A part
   pin is on whatever strip its hole is in. Strips joined this way form the
   nets.
+- **The module is two pin lists plus an omit set.** A pin in `MOD_OMIT`
+  is drawn but has no electrical contact, so its strip is free for another
+  signal. The physical step that matches it (pull the pin from the header)
+  is printed on the sheet and in the build notes.
 - **Net classes** (+5V, GND, 3V3, module 5V, GPIO, base, gate, motor out)
   drive the strip tint and the legend. These are presentation only; the
   checker works from the connectivity.
@@ -136,6 +147,30 @@ as checks a tool could run or apply.
    - Long signal runs that would cross parts go underneath.
    - A solder-side wire may pass under the module; a top jumper may not.
 
+## Re-targeting to a different module
+
+The board went from an ESP32-S3 Super Mini to an ESP32-C6 Super Mini after
+it was drawn. Steps for a swap like this:
+
+1. **Read the new pin order from the vendor drawing,** not from a
+   description. The first source found for the C6 gave conflicting pin
+   counts; the vendor's pinout image settled it. The C6 has 10 pins per
+   side where the S3 has 9, so the sockets, the module outline and every
+   strip from column 10 onward moved.
+2. **List the hazards per pin before assigning signals:**
+   - ADC-capable pins (C6: GPIO0–6);
+   - strapping pins and the level each needs at reset (C6: GP9 must be high);
+   - on-board loads (C6: an LED on GP15, a WS2812 input on GP8);
+   - pins the native USB or the UART log uses at boot (C6: TX/RX toggle at reset, so they suit neither bridge input).
+3. **Assign signals by hazard, then by geometry:**
+   - The bridge inputs go on plain GPIOs that stay low and quiet at boot (GP2, GP3).
+   - The pot goes on ADC1 (GP6).
+   - Pulled-up inputs that only matter after boot can take harmless strapping pins (GP4, GP5, GP8).
+   - Pins whose load or strap would break a signal are left off the header (GP15, GP9).
+   - Then keep the cable header on the strips the signals already occupy, and wire in only what doesn't line up.
+4. **Move the dependent parts with the strips:** the 3V3 strip, the pull-up, the wiper capacitor and the pigtail landings each moved one column.
+5. **Re-run every check:** the netlist check, firmware config and compile, the enclosure fit check, and a visual review of the new sheet.
+
 ## Rendering conventions
 
 - **Scale:** 30 px per 0.1 in. Board outline, hole positions and rails are drawn to scale from the measured offsets: first column 1.45 pitches from the left edge, rows as listed in `ROW_OFF`.
@@ -152,7 +187,8 @@ as checks a tool could run or apply.
   Solder-side wires are drawn dashed and semi-transparent so the parts stay readable.
 - **Placing labels:**
   - TO-220 labels go inside the body, and TO-92 labels to the left.
-  - Two-pin parts are labelled beside the part, with per-part overrides (`LABEL_BELOW`, `LABEL_LEFT`) for the few that would collide.
+  - Two-pin parts are labelled beside the part, with per-part overrides (`LABEL_BELOW`, `LABEL_LEFT`, `LABEL_RIGHT`) for the few that would collide.
+  - An omitted module pin is drawn as a red X with its label in red, and the legend says which pins to leave off and why.
   - Each label was checked by rendering the PNG and reading it. No label may sit under a module or a stub.
 - **Tables are generated from the same lists,** so a moved part updates the drawing and the tables together.
 - **Output:** the SVG is written by hand-built strings with no dependencies. The PNG comes from `cairosvg` when it is installed.
@@ -166,25 +202,58 @@ as checks a tool could run or apply.
    - A hole used twice is reported. It is allowed only where intended: here, the source-leg rail links start from the leg's own pad.
 
    It was run after every edit. Each move of the module or the header changed several strip-to-signal mappings at once, and the check caught each slip before it was drawn.
-2. **Firmware agreement.** The GPIO numbers on the board (in the strip labels, the cable table and the off-board table) are the defaults in `desk-bike.yaml`. Both `esphome config` and a full `esphome compile` were run against them, with zero compiler warnings. On the C6, ESPHome's strapping-pin warnings for GP4, GP5 and GP8 were reviewed and suppressed per pin with a comment: those pins idle high on pull-ups and are read only after boot.
+2. **Firmware agreement.** The GPIO numbers on the board (in the strip labels, the cable table and the off-board table) are the defaults in `desk-bike.yaml`. Both `esphome config` and a full `esphome compile` were run against them, with zero compiler warnings (ESP32-C6, ESP-IDF 6.1.1: flash 82 %, RAM 42 %). On the C6, ESPHome's strapping-pin warnings for GP4, GP5 and GP8 were reviewed and suppressed per pin with a comment: those pins idle high on pull-ups and are read only after boot.
 3. **Visual review.** Each PNG was rendered and inspected for overlaps, hidden labels and parts drawn in the wrong orientation. That review found:
    - a TO-92 drawn flat-side up;
    - C1 colliding with a TO-220 tab;
    - labels hidden under the module.
 4. **Physical caveats stated on the sheet.** The module's row spacing comes from a drawing rather than a measurement, so the legend says to test-fit the module in both sockets before soldering them.
 
+## Enclosure output
+
+`enclosure/enclosure_half.py` builds the printed tray and lid from the same
+board geometry. All dimensions sit in one parameter dict, which a
+`params.json` can override. The meshes come from trimesh + manifold3d
+booleans, and `render_half.py` renders the previews with three.js in
+headless Chromium.
+
+- **Derived from the board:**
+  - the cavity: board size plus clearance;
+  - the screw posts on the two mounting holes;
+  - an edge ledge that stays clear of every pad;
+  - the height: board top, plus the tallest part, plus the stack under the module in the lid.
+- **Derived from the module:**
+  - the USB-C opening, at the module's end, its centre line and the height of its sockets;
+  - the opening is sized for the cable's overmold, because the receptacle sits about 4 mm behind the outside of the wall.
+- **Ports in a bay past the board:**
+  - a keystone snap-in (opening, panel thickness, and a relief so the latch sees the right panel);
+  - a USB-C power breakout with an outside pocket so the plug seats.
+- **Fit check:** the tray and lid are intersected with stand-in blocks for:
+  - the board and the parts on it;
+  - the module;
+  - the keystone jack body;
+  - the breakout;
+  - the module stack under the lid;
+  - a USB-C plug.
+
+  The blocks are also checked against each other, and the board must bear on its seat. A broken parameter set (bay too short) was used to confirm the check reports clashes. The C6 swap changed only the module stand-in and its receptacle offset; the STLs came out identical.
+- **Fit-test coupon:** a small print of the keystone opening sizes and both USB-C openings, so the critical dimensions are confirmed before the full tray.
+
 ## What WireStudio would need
 
 | Need | Notes |
 |---|---|
 | Board profiles for strip-type protoboards | Holes, strip groups, rails with polarity, the channel, mounting holes and silkscreen labels. Half-size and full-size Perma-Proto first; an 830-point breadboard is the same model with a different profile. |
-| Module footprints with physical pin order | Pin name per header position, header-row spacing, body outline, USB end, and the strapping and ADC pins. This repo needed the C6 Super Mini, the S3 Super Mini, the Waveshare S3-Zero, the C3 Super Mini and the DevKitC V4. The footprint should also record pins with on-board loads (LEDs, buttons). |
+| Module footprints with physical pin order | Pin name per header position, pins per side, header-row spacing, body outline, USB end and height, ADC pins, strapping pins with the level each needs at reset, and pins with on-board loads (LEDs, WS2812, buttons). This repo needed the C6 Super Mini, the S3 Super Mini, the Waveshare S3-Zero, the C3 Super Mini and the DevKitC V4. |
+| Omitted pins | Mark a module pin as left off the header, so it connects to nothing, frees its strip, appears as a build step and is checked by the netlist. |
+| Module swap | Re-target a placed board to another module: re-map signals by the hazards in "Re-targeting", then move the dependent parts and re-run the checks. |
 | Package pin-order and orientation rules | TO-220 G D S with the tab side, TO-92 E B C with the flat side, diode K A, electrolytic + −. These rules generate the orientation notes. |
 | Placement input | At minimum, accept hand placement as hole labels (the data model above). Auto-placement can come later using the rules in "Placement method". |
 | Strip nets derived from the netlist | Colour each strip from the net its pins resolve to, rather than hand-labelling it. |
-| DRC on the placed board | Net continuity, shorts, unassigned pins, holes used twice, header or tall parts under a socketed module, a top jumper crossing a part, a strap pin used as an output that must be low at boot, and a pot on a non-ADC1 pin. |
+| DRC on the placed board | The checks:<ul><li>net continuity and shorts;</li><li>pins not named in any net (catches an omitted pin left in place);</li><li>holes used twice;</li><li>a header or tall part under a socketed module;</li><li>a top jumper crossing a part;</li><li>a strapping pin whose signal can be at the wrong level at reset (an encoder phase on GP9);</li><li>an on-board load on a pulled-up input (the LED on GP15);</li><li>a boot-noisy pin (TX) driving an output stage;</li><li>a pot on a non-ADC1 pin.</li></ul> |
 | Off-board conductor model | Connector, pin, wire colour standard (T568B), the hole each lands on, and pairing (signal and return). |
 | Output sheet | SVG and PNG with the drawing, legend and the four tables, plus the netlist report. |
+| Enclosure (optional) | Tray and lid generated from the board profile, the module footprint and part-height envelopes, with the fit check and a fit-test coupon. |
 | Firmware round trip | Emit or check the ESPHome `substitutions:` pin map against the placed board so they can't drift apart. |
 
 The data in `draw_layout.py` is a ready-made fixture for all of these: one
