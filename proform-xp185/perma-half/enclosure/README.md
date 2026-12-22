@@ -16,12 +16,12 @@ Outside 122.5 × 57 × 51.6 mm with the lid on.
 |---|---|---|
 | `tray.stl` | 1, open side up, no supports | See the list below. |
 | `lid.stl` | 1, upside down | The OLED/EC11 module carried as in the full‑size enclosure: bevelled window, Ø7.6 bushing hole, two 12 × 7.5 key openings, four 7 mm M3 posts. Countersunk M3 holes at the corners. Module centred on the lid (`mod_x` moves it). |
-| `fit_test.stl` | 1, first | A 108 × 30 mm coupon to try before the tray. It has three keystone openings: 14.5 × 16.0, 14.7 × 16.2 (the default) and 14.9 × 16.4, marked 1, 2 and 3 dimples. Each is in the same 1.6 mm panel. The coupon also has the USB‑C power slot with its pocket and the ESP USB‑C opening. |
+| `fit_test.stl` | 1, first, upright like the tray | Three pieces cut from the tray itself, 54 × 23 × 33 mm overall: the keystone cage, the USB‑C power port with its shelf, and the ESP USB‑C opening. Snap a jack into the cage and plug both USB‑C cables before printing the whole tray. |
 | keycaps | 2 | The same caps as the full‑size enclosure: [`../../enclosure/keycap.stl`](../../enclosure/keycap.stl). |
 
 What `tray.stl` includes:
 - **Board seat:** two M3 screw posts on the board's mounting holes (columns 1 and 30) and a ledge around the edge that stays clear of every pad. The board sits 4 mm above the floor, leaving room for the solder‑side wires.
-- **Keystone snap‑in** on the +X end wall, latch up, in a 1.6 mm panel.
+- **Keystone cage** on the +X end wall, latch up. Its geometry is taken from your proven plate (`keystone_extended_locks.stl`); see below.
 - **USB‑C power** port next to the keystone, with a shelf for the breakout.
 - **ESP32‑C6 Super Mini USB‑C** opening in the −X end wall.
 - **Vents** on both long walls.
@@ -34,7 +34,13 @@ What `tray.stl` includes:
   - The opening is 13 × 8.5 mm, sized for a cable's overmold rather than for the receptacle, so a normal USB‑C cable seats fully.
   - The opening's centre is 13.6 mm above the board top. That allows for 8.5 mm female sockets, the 2.5 mm spacer on the module's pins, its 1 mm PCB, and half of the receptacle. With other sockets, change `esp_z_above_board`.
 - **Port bay (+X):** a 36 mm bay past column 30 holds the keystone jack body (33 mm deep) clear of the board.
-  - The keystone sits at y = +12, above the bay floor. Its jack is pushed in from inside, latch up.
+  - The keystone sits at y = +12, its opening 5 mm above the bay floor. Its jack is pushed in from inside, latch up, as into your plate.
+  - The cage is copied from your plate:
+    - a 15.0 × 16.0 opening in a 1.25 mm panel, with a 0.4 mm 45° lead‑in on the back of the two 15 mm edges;
+    - a 10 mm sleeve behind the panel, with 1 mm walls and an inside of 15 × 23 mm, reaching 1.5 mm past the opening at the bottom and 5.5 mm past it on the latch side;
+    - a 1.3 mm lock ridge, 0.85 mm long, across the top and bottom walls, 8.15 mm behind the panel.
+
+    The sleeve stands on a solid base down to the floor, so it prints without supports; its top wall bridges 15 mm. Compared with your plate in the same frame, the tray's cage differs by about 1 mm³ out of 1,061 mm³, the difference being your ridges' rounded edges.
   - The USB‑C power breakout sits at y = −14 on a shelf. Its receptacle goes through a 9.6 × 3.8 slot.
   - An overmold pocket on the outside leaves a 0.8 mm lip, so the plug seats.
   - Glue or tape the breakout to the shelf. Plug insertion pushes it against the wall.
@@ -47,14 +53,14 @@ What `tray.stl` includes:
 - the board;
 - the parts on it;
 - U1;
-- the keystone jack body;
+- the keystone jack, inside the cage between the ridges and as a block behind it;
 - the USB‑C breakout;
 - the module and cable under the lid;
 - a USB‑C plug in the ESP opening.
 
-It also checks those blocks against each other, and that the board bears on its seat and the plug and keystone openings are clear. It prints `FIT OK` or names each clash, and exits non‑zero on a clash.
+It also checks those blocks against each other, and that the board bears on its seat and the plug and keystone openings are clear. It prints `FIT OK` or names each clash, and exits non‑zero on a clash. The keystone jack stand‑in is a fixed 14.5 × 19.8 mm body (`ks_jack`), so narrowing the cage (`ks_w` 14) or raising the ridges (`ks_ridge_h` 3) is reported as a clash.
 
-Not printed yet. The keystone opening size and the USB‑C heights are the two things to confirm on `fit_test.stl` and against your actual sockets.
+Not printed yet. The keystone cage comes from a plate you have already printed, so the USB‑C heights are the main thing to confirm on `fit_test.stl` and against your actual sockets.
 
 ## Assembly
 
@@ -65,4 +71,4 @@ Not printed yet. The keystone opening size and the USB‑C heights are the two t
 5. Fit the keycaps into the lid, then screw the module to the lid posts from below with M3 × 8.
 6. Plug in the 9‑way cable and close the lid with four M3 × 8 screws.
 
-Every value is in the `P` dict at the top of `enclosure_half.py`. A `params.json` in the output directory overrides any of them, for example `ks_w`/`ks_h` after the coupon test, `esp_z_above_board`, `pwr_z`, `bay` or `mod_x`.
+Every value is in the `P` dict at the top of `enclosure_half.py`. A `params.json` in the output directory overrides any of them, for example the `ks_*` cage values, `esp_z_above_board`, `pwr_z`, `bay` or `mod_x`.

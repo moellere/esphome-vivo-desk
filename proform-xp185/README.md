@@ -240,7 +240,7 @@ drawing. A netlist check run over the same data confirms every net and finds
 no shorts.
 
 Its printed enclosure is in [`perma-half/enclosure/`](perma-half/enclosure/README.md):
-a 122.5 × 57 × 51.6 mm tray and lid with a keystone snap‑in for the Cat‑6
+a 122.5 × 57 × 51.6 mm tray and lid with a keystone cage for the Cat‑6
 harness, a USB‑C power port, the Super Mini's USB‑C exposed at the other end,
 and the OLED/encoder module in the lid. Print `fit_test.stl` first.
 

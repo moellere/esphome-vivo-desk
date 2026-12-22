@@ -4,13 +4,15 @@
 
 Outputs:
   tray.stl      base: board seat with two M3 screw posts and a perimeter ledge, a
-                keystone snap-in on the +X end wall, a USB-C power breakout port and
+                keystone cage on the +X end wall (the geometry of the user's proven
+                keystone plate, keystone_extended_locks.stl), a USB-C power breakout port and
                 shelf beside it, the ESP32-C6 Super Mini's USB-C exposed on the -X end
                 wall, vents, and four hanging bosses for the lid screws
   lid.stl       flat lid carrying the OLED/EC11 module (window, bushing hole, key
                 openings, four M3 posts); print upside down
-  fit_test.stl  small coupon: three keystone opening sizes in the same panel, plus
-                the two USB-C openings, to check fit before printing the tray
+  fit_test.stl  three pieces cut from the tray itself (keystone cage, USB-C power
+                port, ESP USB-C opening), printed upright like the tray, to check fit
+                before printing the whole tray
 The keycaps are the same as the full-size enclosure's (../../enclosure/keycap.stl).
 
 All mm, Z up. Origin: x, y = centre of the board (x toward column 30, y toward
@@ -32,9 +34,16 @@ P = dict(
     tall_parts=19.5,                           # standing TO-220s above the board top
     module_stack=22.0,                         # lid underside down to the bottom of the module + cable
     bay=36.0,                                  # cavity beyond the board's column-30 edge for the keystone body
-    # keystone snap-in, +X end wall: standard opening in a 1.6 mm panel, latch up
-    ks_w=14.7, ks_h=16.2, ks_panel=1.6, ks_relief=4.0, ks_y=12.0, ks_z=5.0,   # ks_z: opening bottom above the floor top
+    # keystone cage, +X end wall, measured from keystone_extended_locks.stl (a 45 x 45
+    # plate): 15.0 x 16.0 opening in a 1.25 mm panel, 0.4 mm 45-degree chamfer on the
+    # back of the long edges, a 10 mm sleeve (1 mm walls, inside 15 x 23: 1.5 mm past
+    # the opening on one side, 5.5 mm on the latch side) with a 1.3 x 0.85 mm lock
+    # ridge across each long wall 8.15 mm behind the panel. Latch side up.
+    ks_w=15.0, ks_h=16.0, ks_panel=1.25, ks_chamfer=0.4, ks_y=12.0, ks_z=5.0,  # ks_z: opening bottom above the floor top
+    ks_sleeve=10.0, ks_sleeve_wall=1.0, ks_short=1.5, ks_long=5.5,
+    ks_ridge_at=8.15, ks_ridge_len=0.85, ks_ridge_h=1.3,
     ks_depth=33.0,                             # jack body behind the panel (for the fit check)
+    ks_jack=(14.5, 19.8),                      # jack body w x h in the cage, bottom level with the opening (fit check)
     # USB-C power breakout, +X end wall: receptacle slot, overmold pocket outside, shelf inside
     pwr_y=-14.0, pwr_z=7.0,                    # receptacle centre above the floor top
     pwr_slot=(9.6, 3.8), pwr_pocket=(13.0, 8.5), pwr_lip=0.8,
@@ -54,8 +63,6 @@ P = dict(
     mod_keys=[(20.95, 11.9), (20.95, -11.9)], key_w=12.0, key_h=7.5,
     mod_post_h=7.0, mod_post_d=6.5, mod_post_screw_d=2.7,
     mod_x=None,                                # module centre along the lid; None = centred
-    # fit-test coupon: keystone openings to try (w, h)
-    coupon_ks=[(14.5, 16.0), (14.7, 16.2), (14.9, 16.4)],
 )
 if os.path.exists(os.path.join(OUT, "params.json")):
     P.update(json.load(open(os.path.join(OUT, "params.json"))))
@@ -140,12 +147,18 @@ for sx in (-1, 1):
     cuts.append(cyl(P["post_pilot"], P["standoff"] + 0.5, sx * mx, 0, z_floor - 1.2))
 for (x, y) in bosses:
     cuts.append(cyl(P["boss_pilot"], P["boss_len"] + 0.5, x, y, z_top - P["boss_len"]))
-# keystone: through opening + relief from the inside so the latch sees a 1.6 mm panel
+# keystone: opening through a 1.25 mm panel. Behind the panel the wall is pocketed to
+# the sleeve's inside outline, and the sleeve is added after the cuts (below).
 ks_z0 = z_floor + P["ks_z"]
-cuts.append(bx(W * 3, P["ks_w"], P["ks_h"], ox1, P["ks_y"], ks_z0))
-rel = W - P["ks_panel"]
-cuts.append(bx(rel + 0.02, P["ks_w"] + 2 * P["ks_relief"], P["ks_h"] + 2 * P["ks_relief"],
-               cx1 + rel / 2 - 0.01, P["ks_y"], max(ks_z0 - P["ks_relief"], z_floor + 0.4)))
+ks_w, ks_h, ky = P["ks_w"], P["ks_h"], P["ks_y"]
+xb = ox1 - P["ks_panel"]                                     # back face of the panel
+s_z0, s_z1 = ks_z0 - P["ks_short"], ks_z0 + ks_h + P["ks_long"]  # sleeve inside, bottom / top
+cuts.append(bx(W * 3, ks_w, ks_h, ox1, ky, ks_z0))
+cuts.append(bx(xb - cx1 + 0.02, ks_w, s_z1 - s_z0, (xb + cx1) / 2, ky, s_z0))
+ch = P["ks_chamfer"]                                         # lead-in on the back of the long edges
+cuts.append(trimesh.convex.convex_hull(np.array(
+    [[x, ky + sy * ks_w / 2, zc + sz * hh / 2] for x, hh in ((xb + ch, ks_h), (xb - 0.01, ks_h + 2 * ch))
+     for sy in (-1, 1) for sz in (-1, 1) for zc in (ks_z0 + ks_h / 2,)])))
 # USB-C power: receptacle slot through, overmold pocket from the outside leaving a thin lip
 pz = z_floor + P["pwr_z"]
 sw, sh = P["pwr_slot"]
@@ -162,6 +175,18 @@ for i in range(P["vent_n"]):
     for s in (-1, 1):
         cuts.append(bx(P["vent_w"], W * 3, P["vent_l"], vx, s * oy, z_top - P["vent_l"] - 5))
 tray = diff(tray, cuts)
+
+# keystone sleeve: 1 mm walls from the panel back to 10 mm behind it, a lock ridge across
+# each long wall, and a solid base under it down to the floor so it prints without support
+# (the top wall then bridges 15 mm between the side walls).
+sw_ = P["ks_sleeve_wall"]; x_end = xb - P["ks_sleeve"]
+sleeve = diff(bx(xb - x_end, ks_w + 2 * sw_, s_z1 - s_z0 + 2 * sw_, (xb + x_end) / 2, ky, s_z0 - sw_),
+              [bx(xb - x_end + 2, ks_w, s_z1 - s_z0, (xb + x_end) / 2, ky, s_z0)])
+rx = xb - P["ks_ridge_at"] - P["ks_ridge_len"] / 2
+ridges = [bx(P["ks_ridge_len"], ks_w + 0.02, P["ks_ridge_h"], rx, ky, s_z0 - 0.01),
+          bx(P["ks_ridge_len"], ks_w + 0.02, P["ks_ridge_h"], rx, ky, s_z1 - P["ks_ridge_h"] + 0.01)]
+base = bx(xb - x_end, ks_w + 2 * sw_, s_z0 - sw_ - z_floor + 0.02, (xb + x_end) / 2, ky, z_floor - 0.01)
+tray = union([tray, sleeve, base] + ridges)
 
 # ---------------------------------------------------------------- lid with the module
 mod_x = mid_x if P["mod_x"] is None else P["mod_x"]
@@ -181,31 +206,28 @@ for (x, y) in bosses:
     lc.append(cyl(P["head_d"], P["head_t"] + 0.01, x, y, z_top + P["lid_thk"] - P["head_t"]))
 lid = diff(lid, lc)
 
-# ---------------------------------------------------------------- fit-test coupon (prints flat, panel face down)
-n = len(P["coupon_ks"])
-cw = 6 + n * 22 + 2 * 18
-coupon = bx(cw, 30, W)
-cc, x = [], -cw / 2 + 6
-for i, (kw, kh) in enumerate(P["coupon_ks"]):
-    x += 11
-    cc.append(bx(kw, kh, W * 3, x, 1, -W))
-    cc.append(bx(kw + 2 * P["ks_relief"], kh + 2 * P["ks_relief"], rel + 0.01, x, 1, P["ks_panel"]))
-    for j in range(i + 1):               # 1, 2, 3 dimples under each opening = its size index
-        cc.append(cyl(1.6, 0.8, x - 3 + 3 * j, -12.5, W - 0.6))
-    x += 11
-x += 9
-cc.append(bx(sw, sh, W * 3, x, 0, -W))
-cc.append(bx(pw, ph, W - P["pwr_lip"] + 0.01, x, 0, -0.01))
-x += 18
-cc.append(bx(ew, eh, W * 3, x, 0, -W))
-coupon = diff(coupon, cc)
+# ---------------------------------------------------------------- fit-test pieces (cut from the tray, print upright)
+pieces = [
+    inter(tray, bx(ox1 - x_end + 3, ks_w + 2 * sw_ + 6, s_z1 + sw_ + 3, (ox1 + x_end - 3) / 2, ky, 0)),   # keystone cage
+    inter(tray, bx(20.0, 20.0, z_floor + P["pwr_z"] + 8, ox1 - 10.0 + 0.5, P["pwr_y"], 0)),               # USB-C power
+    inter(tray, bx(9.0, 20.0, ez + 8, ox0 + 4.5 - 0.5, P["esp_y"], 0)),                                    # ESP USB-C
+]
+x, laid = 0.0, []
+for pc in pieces:
+    pc = pc.copy(); lo, hi = pc.bounds
+    pc.apply_translation((x - lo[0], -(lo[1] + hi[1]) / 2, -lo[2]))
+    laid.append(pc); x += (hi[0] - lo[0]) + 6
+coupon = trimesh.util.concatenate(laid)
 
 # ---------------------------------------------------------------- fit check against part envelopes
 env = {
     "board": bx(P["board_x"], P["board_y"], P["board_t"], 0, 0, z_board_bot),
     "parts on the board": bx(P["board_x"] - 0.2, P["board_y"] - 0.2, P["tall_parts"], 0, 0, z_board_top),
     "module + cable under the lid": bx(66.0, 36.0, P["module_stack"] - P["mod_post_h"], mod_x, 0, z_top - P["module_stack"]),
-    "keystone jack body": bx(P["ks_depth"], P["ks_w"] + 2, P["ks_h"] + 4, cx1 + rel - P["ks_depth"] / 2, P["ks_y"], ks_z0 - 1),
+    # inside the cage the jack sits between the ridges; behind the cage it is a plain block
+    "keystone jack in the cage": bx(P["ks_sleeve"] - 0.1, P["ks_jack"][0], P["ks_jack"][1],
+                                    xb - P["ks_sleeve"] / 2, ky, ks_z0 + 0.1),
+    "keystone jack body": bx(P["ks_depth"] - P["ks_sleeve"], ks_w + 2, ks_h + 5, x_end - (P["ks_depth"] - P["ks_sleeve"]) / 2, ky, ks_z0 - 1),
     "USB-C breakout": bx(15.0, 12.0, P["pwr_pcb_t"] + P["pwr_rcpt_h"], cx1 - 7.5, P["pwr_y"], shelf_top),
     "ESP USB-C plug": bx(20.0, 12.4, 6.5, ox0 - 20.0 / 2 + W + C + P["esp_face_in"], P["esp_y"], ez - 3.25),
 }
@@ -222,7 +244,8 @@ names = list(env)
 for i, a in enumerate(names):
     for bname in names[i + 1:]:
         if {a, bname} in ({"board", "parts on the board"},     # one stack
-                          {"parts on the board", "ESP USB-C plug"}):  # the plug mates with U1's receptacle
+                          {"parts on the board", "ESP USB-C plug"},   # the plug mates with U1's receptacle
+                          {"keystone jack in the cage", "keystone jack body"}):  # one jack
             continue
         v = inter(env[a], env[bname]).volume
         if v > 0.5:
@@ -233,13 +256,13 @@ if seat < 50:
     problems.append(f"board seat too small: {seat:.1f} mm^3")
 # the plug path through the -X wall and the keystone opening must be clear
 for name, e in (("ESP USB-C plug path", bx(W + C + P["esp_face_in"] + 1, 12.4, 6.5, ox0 + (W + C) / 2, P["esp_y"], ez - 3.25)),
-                ("keystone opening", bx(W, P["ks_w"] - 0.2, P["ks_h"] - 0.2, ox1 - W / 2, P["ks_y"], ks_z0 + 0.1))):
+                ("keystone opening", bx(P["ks_panel"], ks_w - 0.2, ks_h - 0.2, ox1 - P["ks_panel"] / 2, ky, ks_z0 + 0.1))):
     v = inter(tray, e).volume
     if v > 0.5:
         problems.append(f"{name} blocked: {v:.1f} mm^3")
 
 for name, mesh in (("tray", tray), ("lid", lid), ("fit_test", coupon)):
-    assert mesh.is_watertight, name
+    assert all(b.is_watertight for b in mesh.split(only_watertight=False)), name
     mesh.export(os.path.join(OUT, f"{name}.stl"))
     print(f"{name}: {np.round(mesh.bounds[1] - mesh.bounds[0], 1)} mm, {len(mesh.faces)} faces")
 print(f"outside {out_x:.1f} x {out_y:.1f} x {z_top + P['lid_thk']:.1f} mm | board top z={z_board_top:.1f} | "
