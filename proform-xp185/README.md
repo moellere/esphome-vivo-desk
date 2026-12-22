@@ -23,7 +23,7 @@ takes heart rate from a BLE chest strap instead of the grips.
 
 | Part | Notes |
 |---|---|
-| ESP32 board | **Default:** ESP32‑S3 Super Mini on a half‑size Perma‑Proto ([below](#half-size-perma-proto-build-esp32-s3-super-mini)). The Waveshare ESP32‑S3‑Zero, ESP32‑DevKitC V4 (breadboard build) and ESP32‑C3 Super Mini have their pin maps as comments in the YAML. |
+| ESP32 board | **Default:** ESP32‑C6 Super Mini on a half‑size Perma‑Proto ([below](#half-size-perma-proto-build-esp32-c6-super-mini)). The ESP32‑S3 Super Mini, Waveshare ESP32‑S3‑Zero, ESP32‑DevKitC V4 (breadboard build) and ESP32‑C3 Super Mini have their pin maps as comments in the YAML. |
 | 1.3" OLED + EC11 encoder module (Estardyn, SH1116 driver, I2C) | The same module as the scroller project: SDA, SCL, VCC, GND, encoder A/B, PSH, CON (KEY1), BAK (KEY0). |
 | H‑bridge | **Recommended:** two MOSFET half‑bridges from IRF4905 + IRFZ44N + 2N3904 (below). Alternatives: a DRV8833/TB6612 module, or a dual 5 V relay board. |
 | 5 V supply | USB‑C receptacle with **5.1 kΩ from CC1 and CC2 to GND**, 2 A or better. 470 µF + 100 nF at the bridge's motor rail, 100 nF across the motor. |
@@ -52,21 +52,23 @@ side, so the motor's stall current is under 600 mA.
 
 ### ESP32 pin map (defaults in the YAML `substitutions:`)
 
-| Signal | ESP32‑S3 Super Mini (default) | DevKitC V4 (breadboard) | Notes |
+| Signal | ESP32‑C6 Super Mini (default) | DevKitC V4 (breadboard) | Notes |
 |---|---|---|---|
-| Bridge IN1 | GPIO4 | GPIO18 | 10 kΩ pull‑down so the motor can't run during boot |
-| Bridge IN2 | GPIO5 | GPIO19 | same |
+| Bridge IN1 | GPIO2 | GPIO18 | 10 kΩ pull‑down so the motor can't run during boot |
+| Bridge IN2 | GPIO3 | GPIO19 | same |
 | Pot wiper | GPIO6 | GPIO34 | ADC1 |
 | Reed switch | GPIO7 | GPIO27 | other side to GND |
-| OLED SDA / SCL | GPIO12 / GPIO11 | GPIO21 / GPIO22 | 3V3 and GND to the module |
-| Encoder A / B | GPIO9 / GPIO8 | GPIO16 / GPIO17 | internal pull‑ups |
-| Encoder push (PSH) | GPIO10 | GPIO25 | internal pull‑up |
-| Back (BAK / KEY0) | GPIO1 | GPIO26 | internal pull‑up |
-| Confirm (CON / KEY1) | GPIO13 | GPIO33 | internal pull‑up |
+| OLED SDA / SCL | GPIO19 / GPIO18 | GPIO21 / GPIO22 | 3V3 and GND to the module |
+| Encoder A / B | GPIO14 / GPIO5 | GPIO16 / GPIO17 | internal pull‑ups |
+| Encoder push (PSH) | GPIO4 | GPIO25 | internal pull‑up |
+| Back (BAK / KEY0) | GPIO8 | GPIO26 | internal pull‑up |
+| Confirm (CON / KEY1) | GPIO20 | GPIO33 | internal pull‑up |
 
 For the DevKitC, set `esp_board: esp32dev` and the pins from the comment
-block in the YAML. A Waveshare ESP32‑S3‑Zero uses the same board setting
-with pot GPIO2, reed GPIO1 and back GPIO7.
+block in the YAML; the S3 Super Mini and S3‑Zero maps are there too.
+On the C6, GPIO4, GPIO5 and GPIO8 are strapping pins. They are safe for
+the encoder and buttons because those idle high on pull‑ups and are only
+read after boot. GPIO9 (BOOT strap) and GPIO15 (on‑board LED) are not used.
 
 ### Recommended bridge: two MOSFET half‑bridges
 
@@ -172,7 +174,7 @@ then add it in KiCad. The YAML wirestudio renders is a skeleton;
 `desk-bike.yaml` is the real firmware (control loop, display pages, ride
 tracking).
 
-## Half-size Perma-Proto build (ESP32-S3 Super Mini)
+## Half-size Perma-Proto build (ESP32-C6 Super Mini)
 
 ![Half-size Perma-Proto layout](perma-half/layout.png)
 
@@ -186,22 +188,30 @@ The whole controller fits an Adafruit half‑size Perma‑Proto (product 1609,
 rows J–F above the centre channel and E–A below. Each column is two 5‑hole
 strips, F–J and A–E, and they are not joined across the channel.
 
-- **U1, ESP32‑S3 Super Mini**, plugs into two 1×9 female headers at C1–C9
-  and G1–G9, USB‑C at the left edge for flashing. Unplug it to reach the
+- **U1, ESP32‑C6 Super Mini**, plugs into two 1×10 female headers at C1–C10
+  and G1–G10, USB‑C at the left edge for flashing. Unplug it to reach the
   left mounting screw. Its header rows are taken as 0.6 in (15.24 mm)
   apart, so they straddle the channel on rows C and G: **test‑fit the
   module in the two sockets before soldering them.** Row G carries 5V, GND,
-  3V3, GP13…GP8; row C carries TX, RX, GP1…GP7.
+  3V3, GP20, 19, 18, 15, 14, 9, 8; row C carries TX, RX, GP0…GP7.
+- **Leave two pins off the module:** when you solder the male header to
+  the module's 5V/GND/3V3 side, pull the pins for **GP15** and **GP9** out
+  of the strip first (or pull those two contacts out of the G7 and G9
+  socket positions). GP15 drives the on‑board LED, which would hold a
+  pulled‑up input low. GP9 is the BOOT strap, so an encoder phase sitting
+  low at power‑up would stop the board booting. Strips 7 and 9 then carry
+  PSH and TRB from GP4 and GP5 instead.
 - **CN1**, a 1×9 male header at I4–I12, is in the OLED/EC11 module's own pin
   order (CON SDA SCL PSH TRA TRB BAK GND VCC), so the cable is a straight
-  9‑way Dupont lead. GP13…GP8 reach it through their own strips; BAK (GP1)
-  comes up from A3 to G10 on the solder side, GND from the rail (J11–TN11)
-  and VCC from the 3V3 strip (I3–G12, solder side).
+  9‑way Dupont lead. CON, SDA, SCL, TRA and BAK (GP20, 19, 18, 14, 8) reach
+  it through their own strips. PSH (GP4) and TRB (GP5) come up on the
+  solder side, A7–H7 and A8–H9. GND comes from the rail (J11–TN11) and VCC
+  from the 3V3 strip (I3–G12, solder side).
 - **Rails:** both + rails are 5 V and both − rails are GND, tied at columns
   27 and 28. The USB‑C breakout comes in at BP30 / BN30. U1's GND strip
   links to the top − rail at J2–TN2. There is no 3V3 rail: 3V3 is U1's
   strip at column 3, wired on the solder side to the CN1 VCC strip (G12)
-  and to bottom strip 10 (E10), which serves the pot supply and R7.
+  and to bottom strip 11 (E11), which serves the pot supply and R7.
 - **D1 (1N5817)**, cathode in J1, anode in TP1, feeds U1's 5V pin from the
   rail. It lets you plug a laptop into the module while the supply is
   connected without back‑feeding either one, and the laptop can't drive
@@ -211,18 +221,18 @@ strips, F–J and A–E, and they are not joined across the channel.
   in row J and its N‑FET in row A, in the same three columns (G D S). Short
   jumpers carry the gate and motor nets across the channel. Every TO‑220
   stands with its metal tab toward the top edge. The 2N3904 drivers sit in
-  row C with the flat face toward row A. IN1 (GP4) and IN2 (GP5) run on the
-  solder side from B6 / B7 to B13 / B20. The 10 kΩ boot pull‑down goes from
+  row C with the flat face toward row A. IN1 (GP2) and IN2 (GP3) run on the
+  solder side from B5 / B6 to B13 / B20. The 10 kΩ boot pull‑down goes from
   base to emitter rather than from the GPIO to GND. The effect is the same:
   a floating GPIO leaves the transistor off and both motor pins grounded.
 - **Source links:** the source leg of each MOSFET is linked to its rail on
   the solder side, from the leg's own pad (or bend the leg over to the rail
   pad).
 - **Cat‑6 pigtail (T568B), RJ45 pin = harness pin:** 1 white/orange H17
-  (motor A), 2 orange H24 (motor B), 3 white/green C10 (pot 3V3), 4 blue B8
-  (wiper, GP6, 100 nF to GND at A8), 5 white/blue H2 (pot GND, at U1's GND
-  strip), 6 green BN26 (chassis), 7 white/brown A9 (reed, GP7, 10 kΩ
-  pull‑up R7), 8 brown BN9 (reed return). Each signal stays twisted with
+  (motor A), 2 orange H24 (motor B), 3 white/green C11 (pot 3V3), 4 blue B9
+  (wiper, GP6, 100 nF to GND at A9), 5 white/blue H2 (pot GND, at U1's GND
+  strip), 6 green BN26 (chassis), 7 white/brown A10 (reed, GP7, 10 kΩ
+  pull‑up R7), 8 brown BN10 (reed return). Each signal stays twisted with
   its return.
 
 The full wire list, jumper list and parts list are printed under the

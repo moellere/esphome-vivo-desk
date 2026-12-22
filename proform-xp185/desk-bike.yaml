@@ -27,24 +27,28 @@ substitutions:
   lcd_height: '64'
 
   # --- Board and pin map -----------------------------------------------------
-  # Default: ESP32-S3 Super Mini on the half-size Perma-Proto build
-  # (perma-half/). GP6/GP7 are ADC1 (pot, reed); GP13..GP8 run straight to
-  # the OLED/EC11 header in its own pin order, BAK on GP1; logs go to the
-  # S3's native USB.
-  esp_board: esp32-s3-devkitc-1
-  pin_bridge_in1: GPIO4    # H-bridge input 1 (10k base pull-down on the board)
-  pin_bridge_in2: GPIO5    # H-bridge input 2
+  # Default: ESP32-C6 Super Mini on the half-size Perma-Proto build
+  # (perma-half/). GP6 is ADC1 (pot). GP20/19/18/14/8 run straight to the
+  # OLED/EC11 header in its own pin order; PSH and TRB come from GP4 / GP5
+  # because GP15 (on-board LED) and GP9 (BOOT strap) are left off the module's
+  # header. Logs go to the C6's native USB.
+  esp_board: esp32-c6-devkitc-1
+  pin_bridge_in1: GPIO2    # H-bridge input 1 (10k base pull-down on the board)
+  pin_bridge_in2: GPIO3    # H-bridge input 2
   pin_pot: GPIO6           # brake motor feedback pot wiper (pot ends on 3V3 / GND)
   pin_reed: GPIO7          # crank reed switch, other side to GND (10k pull-up)
-  pin_sda: GPIO12          # OLED I2C SDA
-  pin_scl: GPIO11          # OLED I2C SCL
-  pin_enc_a: GPIO9         # rotary encoder phase A (TRA)
-  pin_enc_b: GPIO8         # rotary encoder phase B (TRB)
-  pin_button: GPIO10       # encoder push-button (PSH)
-  pin_back: GPIO1          # "Back" tactile button (BAK / KEY0)
-  pin_confirm: GPIO13      # "Confirm" tactile button (CON / KEY1)
-  # Waveshare ESP32-S3-Zero (same board setting): pot GPIO2, reed GPIO1,
-  # back GPIO7, everything else as above.
+  pin_sda: GPIO19          # OLED I2C SDA
+  pin_scl: GPIO18          # OLED I2C SCL
+  pin_enc_a: GPIO14        # rotary encoder phase A (TRA)
+  pin_enc_b: GPIO5         # rotary encoder phase B (TRB)
+  pin_button: GPIO4        # encoder push-button (PSH)
+  pin_back: GPIO8          # "Back" tactile button (BAK / KEY0)
+  pin_confirm: GPIO20      # "Confirm" tactile button (CON / KEY1)
+  # ESP32-S3 Super Mini (the earlier half-size layout): esp_board
+  # esp32-s3-devkitc-1, in1 GPIO4, in2 GPIO5, pot GPIO6, reed GPIO7, sda 12,
+  # scl 11, enc_a 9, enc_b 8, button 10, back 1, confirm 13.
+  # Waveshare ESP32-S3-Zero: as the S3 Super Mini but pot GPIO2, reed GPIO1,
+  # back GPIO7.
   # ESP32-DevKitC V4 (the 830-point breadboard build): esp_board esp32dev,
   # in1 GPIO18, in2 GPIO19, pot GPIO34, reed GPIO27, sda 21, scl 22,
   # enc_a 16, enc_b 17, button 25, back 26, confirm 33.
@@ -262,6 +266,8 @@ sensor:
     pin_b:
       number: ${pin_enc_b}
       mode: INPUT_PULLUP
+      # C6: a strapping pin, safe here: idles high on a pull-up, only read after boot
+      ignore_strapping_warning: true
     resolution: ${encoder_resolution}
     on_clockwise:
       - number.increment: resistance_level
@@ -475,6 +481,8 @@ binary_sensor:
       number: ${pin_button}
       mode: INPUT_PULLUP
       inverted: true
+      # C6: a strapping pin, safe here: idles high on a pull-up, only read after boot
+      ignore_strapping_warning: true
     name: "${upper_devicename} Button"
     on_multi_click:
     - timing:
@@ -496,6 +504,8 @@ binary_sensor:
       number: ${pin_back}
       mode: INPUT_PULLUP
       inverted: true
+      # C6: a strapping pin, safe here: idles high on a pull-up, only read after boot
+      ignore_strapping_warning: true
     name: "${upper_devicename} Back"
     on_press:
       - lambda: |-

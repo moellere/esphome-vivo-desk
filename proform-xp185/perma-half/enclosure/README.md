@@ -23,14 +23,14 @@ What `tray.stl` includes:
 - **Board seat:** two M3 screw posts on the board's mounting holes (columns 1 and 30) and a ledge around the edge that stays clear of every pad. The board sits 4 mm above the floor, leaving room for the solder‑side wires.
 - **Keystone snap‑in** on the +X end wall, latch up, in a 1.6 mm panel.
 - **USB‑C power** port next to the keystone, with a shelf for the breakout.
-- **ESP32‑S3 Super Mini USB‑C** opening in the −X end wall.
+- **ESP32‑C6 Super Mini USB‑C** opening in the −X end wall.
 - **Vents** on both long walls.
 - **Lid bosses:** four hanging M3 bosses that start high enough to clear everything on the board.
 
 ## Layout
 
 - **Board end (−X):** the board fills the cavity width with 0.5 mm clearance per side.
-  - The Super Mini's USB‑C faces the −X wall. Its receptacle face sits 3.9 mm behind the outside of the wall.
+  - The Super Mini's USB‑C faces the −X wall. Its receptacle face sits about 4.3 mm behind the outside of the wall (`esp_face_in`).
   - The opening is 13 × 8.5 mm, sized for a cable's overmold rather than for the receptacle, so a normal USB‑C cable seats fully.
   - The opening's centre is 13.6 mm above the board top. That allows for 8.5 mm female sockets, the 2.5 mm spacer on the module's pins, its 1 mm PCB, and half of the receptacle. With other sockets, change `esp_z_above_board`.
 - **Port bay (+X):** a 36 mm bay past column 30 holds the keystone jack body (33 mm deep) clear of the board.

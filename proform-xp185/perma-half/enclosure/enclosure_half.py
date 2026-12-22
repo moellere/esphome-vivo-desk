@@ -5,7 +5,7 @@
 Outputs:
   tray.stl      base: board seat with two M3 screw posts and a perimeter ledge, a
                 keystone snap-in on the +X end wall, a USB-C power breakout port and
-                shelf beside it, the ESP32-S3 Super Mini's USB-C exposed on the -X end
+                shelf beside it, the ESP32-C6 Super Mini's USB-C exposed on the -X end
                 wall, vents, and four hanging bosses for the lid screws
   lid.stl       flat lid carrying the OLED/EC11 module (window, bushing hole, key
                 openings, four M3 posts); print upside down
@@ -39,10 +39,11 @@ P = dict(
     pwr_y=-14.0, pwr_z=7.0,                    # receptacle centre above the floor top
     pwr_slot=(9.6, 3.8), pwr_pocket=(13.0, 8.5), pwr_lip=0.8,
     pwr_pcb_t=1.6, pwr_rcpt_h=3.2, pwr_shelf=(16.0, 16.0),
-    # ESP32-S3 Super Mini's USB-C, -X end wall. Module centre line is 1.27 mm below the
+    # ESP32-C6 Super Mini's USB-C, -X end wall. Module centre line is 1.27 mm below the
     # board centre (between rows C and G). Height: 8.5 socket + 2.5 header spacer + 1.0
     # PCB + half the 3.2 receptacle above the board top.
     esp_y=-1.27, esp_z_above_board=13.6, esp_open=(13.0, 8.5),
+    esp_face_in=1.3,                           # receptacle face inside the board's column-1 edge
     vent_n=5, vent_w=2.0, vent_l=14.0,
     boss_d=7.0, boss_len=12.0, boss_pilot=2.7, lid_hole_d=3.4, head_d=6.5, head_t=1.5,
     lid_thk=2.5,
@@ -151,7 +152,7 @@ sw, sh = P["pwr_slot"]
 cuts.append(bx(W * 3, sw, sh, ox1, P["pwr_y"], pz - sh / 2))
 pw, ph = P["pwr_pocket"]
 cuts.append(bx(W - P["pwr_lip"] + 0.01, pw, ph, ox1 - (W - P["pwr_lip"]) / 2 + 0.005, P["pwr_y"], pz - ph / 2))
-# ESP32-S3 Super Mini USB-C: overmold-sized opening straight through the -X wall
+# ESP32-C6 Super Mini USB-C: overmold-sized opening straight through the -X wall
 ez = z_board_top + P["esp_z_above_board"]
 ew, eh = P["esp_open"]
 cuts.append(bx(W * 3, ew, eh, ox0, P["esp_y"], ez - eh / 2))
@@ -206,7 +207,7 @@ env = {
     "module + cable under the lid": bx(66.0, 36.0, P["module_stack"] - P["mod_post_h"], mod_x, 0, z_top - P["module_stack"]),
     "keystone jack body": bx(P["ks_depth"], P["ks_w"] + 2, P["ks_h"] + 4, cx1 + rel - P["ks_depth"] / 2, P["ks_y"], ks_z0 - 1),
     "USB-C breakout": bx(15.0, 12.0, P["pwr_pcb_t"] + P["pwr_rcpt_h"], cx1 - 7.5, P["pwr_y"], shelf_top),
-    "ESP USB-C plug": bx(20.0, 12.4, 6.5, ox0 - 20.0 / 2 + 3.9, P["esp_y"], ez - 3.25),
+    "ESP USB-C plug": bx(20.0, 12.4, 6.5, ox0 - 20.0 / 2 + W + C + P["esp_face_in"], P["esp_y"], ez - 3.25),
 }
 problems = []
 for name, e in env.items():
@@ -231,7 +232,7 @@ seat = inter(tray, bx(P["board_x"], P["board_y"], 0.6, 0, 0, z_board_bot - 0.6))
 if seat < 50:
     problems.append(f"board seat too small: {seat:.1f} mm^3")
 # the plug path through the -X wall and the keystone opening must be clear
-for name, e in (("ESP USB-C plug path", bx(W + C + 0.9 + 1, 12.4, 6.5, ox0 + (W + C) / 2, P["esp_y"], ez - 3.25)),
+for name, e in (("ESP USB-C plug path", bx(W + C + P["esp_face_in"] + 1, 12.4, 6.5, ox0 + (W + C) / 2, P["esp_y"], ez - 3.25)),
                 ("keystone opening", bx(W, P["ks_w"] - 0.2, P["ks_h"] - 0.2, ox1 - W / 2, P["ks_y"], ks_z0 + 0.1))):
     v = inter(tray, e).volume
     if v > 0.5:

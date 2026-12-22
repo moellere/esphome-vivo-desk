@@ -3,7 +3,7 @@
 This note covers how the half-size Perma-Proto layout in this folder was
 made and checked, and what WireStudio would need in order to produce the
 same output from its own project data. The worked example is the desk-bike
-controller: an ESP32-S3 Super Mini, two discrete MOSFET half-bridges, an
+controller: an ESP32-C6 Super Mini, two discrete MOSFET half-bridges, an
 OLED/EC11 header and a Cat-6 pigtail, all on an Adafruit half-size
 Perma-Proto (product 1609).
 
@@ -41,12 +41,17 @@ The sheet holds:
   - mounting holes in the channel at columns 1 and 30.
 
   The rail polarity was read from the silkscreen in the product photo, not assumed.
-- **Module pinout** (ESP32-S3 Super Mini), in physical order per header with USB at the top:
-  - left header: TX, RX, GP1–GP7;
-  - right header: 5V, GND, 3V3, GP13–GP8;
+- **Module pinout** (ESP32-C6 Super Mini), in physical order per header with USB at the top, read from the vendor's pinout drawing:
+  - left header: TX, RX, GP0–GP7;
+  - right header: 5V, GND, 3V3, GP20, GP19, GP18, GP15, GP14, GP9, GP8;
   - header rows taken as 0.6 in apart.
 
-  Constraints added with it: strapping pins (0, 3, 45, 46) and the ADC1 range (GPIO1–10, needed for the pot).
+  Constraints added with it:
+  - strapping pins 4, 5, 8, 9 and 15, with GP9 as the BOOT strap;
+  - the ADC1 range, GPIO0–6, needed for the pot;
+  - the on-board loads: the status LED on GP15 and the WS2812 data input on GP8.
+
+  The layout was first drawn for an ESP32-S3 Super Mini (9-pin headers) and then re-pinned for the C6. The first web source for the C6 contradicted itself, so the vendor drawing was used.
 - **Circuit netlist,** taken from the agreed schematic:
   - two half-bridges, each built from an IRF4905 P-FET, an IRFZ44N N-FET, a 2N3904 driver, a 470 Ω gate pull-up, a 1 kΩ base resistor and a 10 kΩ base pull-down;
   - a reed switch with a 10 kΩ pull-up;
@@ -97,7 +102,12 @@ as checks a tool could run or apply.
 2. **Headers in the far end's pin order.** Put the module-cable header on
    the strips its signals already occupy, in the order of the module at the
    other end, so the cable is a straight 1:1 lead. Run a wire only for the
-   signals that don't line up (here BAK, GND and VCC).
+   signals that don't line up (here PSH, TRB, GND and VCC).
+   **Pins with an on-board load or a boot strap are left off the header.**
+   The C6's GP15 drives an LED that would hold a pulled-up input low, and
+   GP9 must be high at reset. Pulling those two pins from the module's
+   header frees strips 7 and 9 for PSH and TRB, which are wired up from
+   GP4 and GP5. The checker treats an omitted pin as connected to nothing.
 3. **Height clearance.** No header or tall part may sit under a socketed
    module or inside its outline. The first pass put the header in row H,
    under the raised module's edge, and it moved to row I.
@@ -152,11 +162,11 @@ as checks a tool could run or apply.
 1. **Netlist check** (`check_netlist.py`), using union-find over holes, strips, rails, wires and pins:
    - Each expected net (for example `GATE_A = Q1.G, Q2.G, Q3.C, R1.1`) must be one connected group.
    - No two expected nets may share a group (a short).
-   - Every placed pin must be on an expected net or on the spare list (TX, RX, GP2, GP3).
+   - Every placed pin must be named in an expected net or on the spare list (TX, RX, GP0, GP1). A pin that lands on a net without being listed in it is an error. A negative test showed why this matters: putting GP15 and GP9 back on the header joined them to PSH and TRB. Before this rule the check passed that layout; with it, the check fails.
    - A hole used twice is reported. It is allowed only where intended: here, the source-leg rail links start from the leg's own pad.
 
    It was run after every edit. Each move of the module or the header changed several strip-to-signal mappings at once, and the check caught each slip before it was drawn.
-2. **Firmware agreement.** The GPIO numbers on the board (in the strip labels, the cable table and the off-board table) are the defaults in `desk-bike.yaml`. Both `esphome config` and a full `esphome compile` were run against them, with zero compiler warnings.
+2. **Firmware agreement.** The GPIO numbers on the board (in the strip labels, the cable table and the off-board table) are the defaults in `desk-bike.yaml`. Both `esphome config` and a full `esphome compile` were run against them, with zero compiler warnings. On the C6, ESPHome's strapping-pin warnings for GP4, GP5 and GP8 were reviewed and suppressed per pin with a comment: those pins idle high on pull-ups and are read only after boot.
 3. **Visual review.** Each PNG was rendered and inspected for overlaps, hidden labels and parts drawn in the wrong orientation. That review found:
    - a TO-92 drawn flat-side up;
    - C1 colliding with a TO-220 tab;
@@ -168,7 +178,7 @@ as checks a tool could run or apply.
 | Need | Notes |
 |---|---|
 | Board profiles for strip-type protoboards | Holes, strip groups, rails with polarity, the channel, mounting holes and silkscreen labels. Half-size and full-size Perma-Proto first; an 830-point breadboard is the same model with a different profile. |
-| Module footprints with physical pin order | Pin name per header position, header-row spacing, body outline, USB end, and the strapping and ADC pins. This repo needed the S3 Super Mini, the Waveshare S3-Zero, the C3 Super Mini and the DevKitC V4. |
+| Module footprints with physical pin order | Pin name per header position, header-row spacing, body outline, USB end, and the strapping and ADC pins. This repo needed the C6 Super Mini, the S3 Super Mini, the Waveshare S3-Zero, the C3 Super Mini and the DevKitC V4. The footprint should also record pins with on-board loads (LEDs, buttons). |
 | Package pin-order and orientation rules | TO-220 G D S with the tab side, TO-92 E B C with the flat side, diode K A, electrolytic + −. These rules generate the orientation notes. |
 | Placement input | At minimum, accept hand placement as hole labels (the data model above). Auto-placement can come later using the rules in "Placement method". |
 | Strip nets derived from the netlist | Colour each strip from the net its pins resolve to, rather than hand-labelling it. |
@@ -178,5 +188,5 @@ as checks a tool could run or apply.
 | Firmware round trip | Emit or check the ESPHome `substitutions:` pin map against the placed board so they can't drift apart. |
 
 The data in `draw_layout.py` is a ready-made fixture for all of these: one
-board, 21 parts, 19 jumpers and links, 10 off-board wires and 21 expected
+board, 21 parts, 20 jumpers and links, 10 off-board wires and 21 expected
 nets, all currently passing.
