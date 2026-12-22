@@ -226,18 +226,20 @@ headless Chromium.
   - the USB-C opening, at the module's end, its centre line and the height of its sockets;
   - the opening is sized for the cable's overmold, because the receptacle sits about 4 mm behind the outside of the wall.
 - **Ports in a bay past the board:**
-  - a keystone snap-in (opening, panel thickness, and a relief so the latch sees the right panel);
+  - a keystone cage copied from a plate the user had already printed and proven: the opening, panel thickness, lead-in chamfer, sleeve and lock ridges were measured from its STL by slicing it, then checked by aligning the tray with the plate and comparing volumes (about 1 mm³ apart, out of 1,061 mm³);
   - a USB-C power breakout with an outside pocket so the plug seats.
 - **Fit check:** the tray and lid are intersected with stand-in blocks for:
   - the board and the parts on it;
   - the module;
-  - the keystone jack body;
+  - the keystone jack, in the cage and behind it;
   - the breakout;
   - the module stack under the lid;
   - a USB-C plug.
 
   The blocks are also checked against each other, and the board must bear on its seat. A broken parameter set (bay too short) was used to confirm the check reports clashes. The C6 swap changed only the module stand-in and its receptacle offset; the STLs came out identical.
-- **Fit-test coupon:** a small print of the keystone opening sizes and both USB-C openings, so the critical dimensions are confirmed before the full tray.
+- **Fit-test pieces:** the keystone cage and both USB-C openings, cut from the tray itself so they match it exactly, to confirm the critical dimensions before printing the whole tray.
+
+  An earlier version printed three keystone opening sizes, since no keystone had been proven yet. The user's plate replaced that guesswork, which is why a reference part from the user is worth asking for.
 
 ## What WireStudio would need
 
@@ -253,7 +255,7 @@ headless Chromium.
 | DRC on the placed board | The checks:<ul><li>net continuity and shorts;</li><li>pins not named in any net (catches an omitted pin left in place);</li><li>holes used twice;</li><li>a header or tall part under a socketed module;</li><li>a top jumper crossing a part;</li><li>a strapping pin whose signal can be at the wrong level at reset (an encoder phase on GP9);</li><li>an on-board load on a pulled-up input (the LED on GP15);</li><li>a boot-noisy pin (TX) driving an output stage;</li><li>a pot on a non-ADC1 pin.</li></ul> |
 | Off-board conductor model | Connector, pin, wire colour standard (T568B), the hole each lands on, and pairing (signal and return). |
 | Output sheet | SVG and PNG with the drawing, legend and the four tables, plus the netlist report. |
-| Enclosure (optional) | Tray and lid generated from the board profile, the module footprint and part-height envelopes, with the fit check and a fit-test coupon. |
+| Enclosure (optional) | Tray and lid generated from the board profile, the module footprint and part-height envelopes, with the fit check and fit-test pieces. Accept a reference part (an STL the user has proven) for a feature like a keystone, and copy it rather than guess. |
 | Firmware round trip | Emit or check the ESPHome `substitutions:` pin map against the placed board so they can't drift apart. |
 
 The data in `draw_layout.py` is a ready-made fixture for all of these: one
