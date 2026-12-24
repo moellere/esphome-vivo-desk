@@ -19,6 +19,7 @@ Outside 122.5 × 57 × 51.6 mm with the lid on.
 | `lid.stl` | 1, upside down | The OLED/EC11 module carried as in the full‑size enclosure: bevelled window, Ø7.6 bushing hole, two 12 × 7.5 key openings, four 7 mm M3 posts. Countersunk M3 holes at the corners. Module centred on the lid (`mod_x` moves it). |
 | `fit_test.stl` | 1, first, upright like the tray | Three pieces cut from the tray itself, 54 × 23 × 33 mm overall: the keystone cage, the USB‑C power port with its shelf, and the ESP USB‑C opening. Snap a jack into the cage and plug both USB‑C cables before printing the whole tray. |
 | keycaps | 2 | The same caps as the full‑size enclosure: [`../../enclosure/keycap.stl`](../../enclosure/keycap.stl). |
+| knob | 1 | The same knob as the full‑size enclosure, for the EC11's knurled shaft: [`../../enclosure/knob.stl`](../../enclosure/knob.stl). Try [`knob_fit_test.stl`](../../enclosure/knob_fit_test.stl) first. |
 
 What `tray.stl` includes:
 - **Board seat:** two M3 screw posts on the board's mounting holes (columns 1 and 30) and a ledge around the edge that stays clear of every pad. The board sits 4 mm above the floor, leaving room for the solder‑side wires.
@@ -69,7 +70,7 @@ Not printed yet. The keystone cage comes from a plate you have already printed, 
 2. Screw the board to the posts with two M3 × 6 screws. Fit the left screw before plugging U1 into its sockets.
 3. Glue the USB‑C breakout to its shelf, receptacle into the slot.
 4. Push the keystone jack into its opening from inside until the latch clicks.
-5. Fit the keycaps into the lid, then screw the module to the lid posts from below with M3 × 8.
+5. Fit the keycaps into the lid, then screw the module to the lid posts from below with M3 × 8. Fit the bushing nut, then push the knob onto the shaft.
 6. Plug in the 9‑way cable and close the lid with four M3 × 8 screws.
 
 Every value is in the `P` dict at the top of `enclosure_half.py`. A `params.json` in the output directory overrides any of them, for example the `ks_*` cage values, `esp_z_above_board`, `pwr_z`, `bay` or `mod_x`.
