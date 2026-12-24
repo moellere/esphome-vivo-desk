@@ -18,6 +18,7 @@ Perma-Proto (product 1609).
 | `../README.md` | Build notes for the board, using the same hole names. |
 | `enclosure/` | A printed tray and lid generated from the same board geometry, with its own fit check (see "Enclosure output" below). |
 | `enclosure/compare_ref.py` | Measures a reference part by slicing it, and compares a generated feature against it by volume (see "Copying a reference part"). |
+| `../enclosure/knob.py` | The encoder knob and a bore fit test, shared by both enclosures because the same module sits in both lids (see "Parts that mate with a component"). |
 
 The sheet holds:
 
@@ -69,6 +70,7 @@ The sheet holds:
   - wires may run on the solder side;
   - the Cat-6 conductors are soldered straight to holes.
 - **A reference part from the user,** for the enclosure: `keystone_extended_locks.stl`, a 45 × 45 mm keystone plate they had already printed and used. It isn't committed here; it's the user's file. Its cage was copied into the tray rather than designed from the keystone standard (see "Copying a reference part").
+- **The encoder's shaft type, asked of the user:** the EC11 is sold with a 6 mm D-shaft or a 6 mm knurled shaft with 18 teeth, and the knob's bore depends on which. The user's has the knurled shaft. Its length above the nut wasn't known, so the knob was designed not to depend on it.
 
 ## Data model
 
@@ -244,6 +246,7 @@ headless Chromium.
 - **Fit-test pieces:** the keystone cage and both USB-C openings, cut from the tray itself so they match it exactly, to confirm the critical dimensions before printing the whole tray.
 
   An earlier version printed a separate coupon with three keystone opening sizes, since no keystone had been proven yet. Cutting the pieces from the tray means the test print can't drift from the real part.
+- **Printed parts list:** the user asked for a knob STL that had never been made. The enclosure had keycaps for the two keys, but nothing had been designed for the encoder. Every control on the module needs its printed part: a keycap per key and a knob per shaft.
 
 ## Copying a reference part
 
@@ -271,6 +274,23 @@ was copied, not re-derived. Steps:
 4. **Compare by volume.** `compare_ref.py compare` moves the tray into the plate's frame, crops both to the cage region, and reports the volume found only in each. The result was 1.05 mm³ only in the plate and 0.95 mm³ only in the tray, out of 1,061 mm³; that is the rounding of the ridge ends. The previous tray, run through the same comparison, showed 789 mm³ missing and 62 mm³ extra, so the measure does tell a match from a mismatch.
 5. **Orientation is an assumption to state.** The plate doesn't show which way up the jack goes. The tray puts the sleeve's long side up, as the latch side, and the build notes say so.
 
+## Parts that mate with a component
+
+The knob (`../enclosure/knob.py`) is the one part made to fit a component
+rather than the board or the box. There was no reference part, so the
+method differs from the keystone's:
+
+1. **Ask for what the model can't tell.** The shaft type sets the bore, so it was asked (D-shaft or knurled). Where an answer wasn't available, the shaft's length, the design was made not to depend on it: the knob pushes on until it stops short of the bushing nut, and the split shaft holds it at any depth.
+2. **Size from the neighbours.** The keycap stems are 11.9 mm above and below the shaft and 7 mm tall, so their nearest edges are 8.4 mm from the shaft's axis. A 15 mm knob leaves about 0.9 mm in plan, so it can't sit over the keys.
+3. **Shape the bore for the shaft's two sections.**
+   - An EC11 knurled shaft is toothed near its tip and plain lower down.
+   - So the deepest 8 mm of the bore is an 18-tooth socket, 6.1 mm across the teeth with 0.5 mm deep teeth.
+   - Below it is a 3 mm plain entry, Ø6.5, with a chamfer; teeth there would bind on the plain part of the shaft.
+   - The script asserts at least 1.5 mm of solid material above the bore (3 mm as built).
+4. **Print orientation:** top face down, so the blind bore opens upward and needs no support.
+5. **Sweep the fit when nothing is proven.** Small teeth are near an FDM printer's resolution, and the true fit depends on the printer. `knob_fit_test.stl` has three sleeves with the same bore at −0.1, +0.1 and +0.3 mm on the diameter, marked with 1–3 grooves. The user picks the one that presses on firmly and sets `fit`. This is the opposite case to the keystone: there a proven part fixed the size, and here a short test print does.
+6. **Verify the bore by slicing:** 6.10 mm across the teeth and 5.10 mm at the roots over 8 mm, then 6.50 mm at the entry. Both STLs are watertight. Neither has been printed yet.
+
 ## What WireStudio would need
 
 | Need | Notes |
@@ -286,6 +306,7 @@ was copied, not re-derived. Steps:
 | Off-board conductor model | Connector, pin, wire colour standard (T568B), the hole each lands on, and pairing (signal and return). |
 | Output sheet | SVG and PNG with the drawing, legend and the four tables, plus the netlist report. |
 | Enclosure (optional) | Tray and lid generated from the board profile, the module footprint and part-height envelopes, with the fit check and fit-test pieces cut from the real parts. Stand-ins for the fit check are fixed part sizes, never derived from the feature they check. |
+| Mating parts for components | For each control on a module, a printed part keyed to it: a keycap per key, and a knob per encoder or pot shaft. The component library records the shaft profile (D-flat, knurled with tooth count, plain) and the shaft length where known, plus the positions of neighbouring controls, which set the part's maximum size. Generate the part with a fit-sweep coupon when no proven reference exists. Flag a control with no mating part in the printed parts list. |
 | Reference parts | Accept an STL the user has proven for a feature (a keystone plate, a connector bezel), measure it by slicing, store the values as named parameters with the source, rebuild the feature in the host part, and report the volume difference against the reference after alignment. Ask for one whenever a feature's fit depends on the user's printer or hardware. |
 | Firmware round trip | Emit or check the ESPHome `substitutions:` pin map against the placed board so they can't drift apart. |
 
