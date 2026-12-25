@@ -122,7 +122,7 @@ as checks a tool could run or apply.
    The C6's GP15 drives an LED that would hold a pulled-up input low, and
    GP9 must be high at reset. Pulling those two pins from the module's
    header frees strips 7 and 9 for PSH and TRB, which are wired up from
-   GP4 and GP5. The checker treats an omitted pin as connected to nothing.
+   GP4 and GP1. The checker treats an omitted pin as connected to nothing.
 3. **Height clearance.** No header or tall part may sit under a socketed
    module or inside its outline. The first pass put the header in row H,
    under the raised module's edge, and it moved to row I.
@@ -169,7 +169,7 @@ it was drawn. Steps for a swap like this:
 3. **Assign signals by hazard, then by geometry:**
    - The bridge inputs go on plain GPIOs that stay low and quiet at boot (GP2, GP3).
    - The pot goes on ADC1 (GP6).
-   - Pulled-up inputs that only matter after boot can take harmless strapping pins (GP4, GP5, GP8).
+   - Pulled-up inputs that only matter after boot can take harmless strapping pins (GP4, GP8).
    - Pins whose load or strap would break a signal are left off the header (GP15, GP9).
    - Then keep the cable header on the strips the signals already occupy, and wire in only what doesn't line up.
 4. **Move the dependent parts with the strips:** the 3V3 strip, the pull-up, the wiper capacitor and the pigtail landings each moved one column.
@@ -202,7 +202,7 @@ it was drawn. Steps for a swap like this:
 1. **Netlist check** (`check_netlist.py`), using union-find over holes, strips, rails, wires and pins:
    - Each expected net (for example `GATE_A = Q1.G, Q2.G, Q3.C, R1.1`) must be one connected group.
    - No two expected nets may share a group (a short).
-   - Every placed pin must be named in an expected net or on the spare list (TX, RX, GP0, GP1). A pin that lands on a net without being listed in it is an error. A negative test showed why this matters: putting GP15 and GP9 back on the header joined them to PSH and TRB. Before this rule the check passed that layout; with it, the check fails.
+   - Every placed pin must be named in an expected net or on the spare list (TX, RX, GP0, GP5). A pin that lands on a net without being listed in it is an error. A negative test showed why this matters: putting GP15 and GP9 back on the header joined them to PSH and TRB. Before this rule the check passed that layout; with it, the check fails.
    - A hole used twice is reported. It is allowed only where intended: here, the source-leg rail links start from the leg's own pad.
 
    It was run after every edit. Each move of the module or the header changed several strip-to-signal mappings at once, and the check caught each slip before it was drawn.

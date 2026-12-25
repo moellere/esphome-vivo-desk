@@ -43,8 +43,8 @@ STRIPS = {
     (16, "T"): ("GATE", "gate A"), (17, "T"): ("OUT", "MOTOR A"), (18, "T"): ("+5V", "+5V"),
     (19, "T"): ("OUT", "MOTOR B"),
     (23, "T"): ("GATE", "gate B"), (24, "T"): ("OUT", "MOTOR B"), (25, "T"): ("+5V", "+5V"),
-    (5, "B"): ("GPIO", "GP2 IN1"), (6, "B"): ("GPIO", "GP3 IN2"), (7, "B"): ("GPIO", "GP4 PSH"),
-    (8, "B"): ("GPIO", "GP5 TRB"), (9, "B"): ("GPIO", "GP6 pot"), (10, "B"): ("GPIO", "GP7 reed"),
+    (4, "B"): ("GPIO", "GP1 TRB"), (5, "B"): ("GPIO", "GP2 IN1"), (6, "B"): ("GPIO", "GP3 IN2"), (7, "B"): ("GPIO", "GP4 PSH"),
+    (9, "B"): ("GPIO", "GP6 pot"), (10, "B"): ("GPIO", "GP7 reed"),
     (11, "B"): ("3V3", "3V3"),
     (13, "B"): ("GPIO", "IN1"), (14, "B"): ("GND", "GND"), (15, "B"): ("BASE", "base A"),
     (16, "B"): ("GATE", "gate A"), (17, "B"): ("OUT", "MOTOR A"), (18, "B"): ("GND", "GND"),
@@ -94,7 +94,7 @@ WIRES = [
     ("I3", "G12", "under", "3V3 to the header VCC strip", False),
     ("H3", "E11", "under", "3V3 to the bottom 3V3 strip", False),
     ("A7", "H7", "under", "PSH (GP4) to the header", False),
-    ("A8", "H9", "under", "TRB (GP5) to the header", False),
+    ("A4", "J9", "under", "TRB (GP1) to the header", False),
     ("B5", "B13", "under", "IN1 (GP2) to R2", False),
     ("B6", "B20", "under", "IN2 (GP3) to R5", False),
     ("G24", "G19", "under", "MOTOR B to strip 19, for C2", False),
@@ -122,7 +122,7 @@ EXTERNAL = [
 # top, its left header is TX RX 0-7 and its right header 5V GND 3V3 20 19 18
 # 15 14 9 8; turned USB-left, the right header faces up (row G) and the left
 # one down. GP15 (on-board LED) and GP9 (BOOT strap) have their header pins
-# left off, so strips 7 and 9 carry PSH and TRB from GP4 / GP5 instead.
+# left off, so strips 7 and 9 carry PSH and TRB from GP4 / GP1 instead.
 U1_COLS = range(1, 11)
 MOD_BOTTOM = ["TX", "RX", "0", "1", "2", "3", "4", "5", "6", "7"]              # row C
 MOD_TOP = ["5V", "GND", "3V3", "20", "19", "18", "15", "14", "9", "8"]         # row G
@@ -477,7 +477,7 @@ def main():
     rows = [("Tag", "Hole", "Wire")] + [(t, h, lab) for t, h, _, lab in EXTERNAL]
     end1 = table(s, X0, ty, "Off-board wires", rows, [46, 56, 300])
     hdr = [("CN1 pin", "Hole", "Module", "ESP")]
-    esp = ["GP20", "GP19", "GP18", "GP4", "GP14", "GP5", "GP8", "GND", "3V3"]
+    esp = ["GP20", "GP19", "GP18", "GP4", "GP14", "GP1", "GP8", "GND", "3V3"]
     hdr += [(str(i + 1), f"I{c}", HEADER[i], esp[i]) for i, c in enumerate(J1_COLS)]
     end1 = table(s, X0, end1 + 18, "OLED/EC11 cable (straight 9-way, same order both ends)", hdr,
                  [56, 56, 70, 60])
