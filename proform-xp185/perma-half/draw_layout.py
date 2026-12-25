@@ -41,6 +41,7 @@ STRIPS = {
     (7, "T"): ("GPIO", "PSH"), (8, "T"): ("GPIO", "GP14"), (9, "T"): ("GPIO", "TRB"),
     (10, "T"): ("GPIO", "GP8"), (11, "T"): ("GND", "GND"), (12, "T"): ("3V3", "3V3"),
     (16, "T"): ("GATE", "gate A"), (17, "T"): ("OUT", "MOTOR A"), (18, "T"): ("+5V", "+5V"),
+    (19, "T"): ("OUT", "MOTOR B"),
     (23, "T"): ("GATE", "gate B"), (24, "T"): ("OUT", "MOTOR B"), (25, "T"): ("+5V", "+5V"),
     (5, "B"): ("GPIO", "GP2 IN1"), (6, "B"): ("GPIO", "GP3 IN2"), (7, "B"): ("GPIO", "GP4 PSH"),
     (8, "B"): ("GPIO", "GP5 TRB"), (9, "B"): ("GPIO", "GP6 pot"), (10, "B"): ("GPIO", "GP7 reed"),
@@ -71,7 +72,7 @@ PARTS = [
     ("R6", "res", "10k", ["E21", "E22"], "base B to GND (motor off at boot)"),
     ("R7", "res", "10k", ["B10", "B11"], "reed pull-up to 3V3"),
     ("C1", "elco", "470uF 10V", ["TP30", "TN30"], "bulk, + on TP"),
-    ("C2", "cap", "100nF", ["I17", "I24"], "across the motor"),
+    ("C2", "cap", "100nF", ["I17", "I19"], "across the motor (MOTOR B brought to strip 19)"),
     ("C3", "cap", "100nF", ["A9", "BN9"], "pot wiper filter"),
     ("C4", "cap", "100nF", ["TP21", "TN21"], "bridge rail"),
     ("C5", "cap", "100nF", ["H11", "H12"], "3V3 at the module header"),
@@ -96,6 +97,7 @@ WIRES = [
     ("A8", "H9", "under", "TRB (GP5) to the header", False),
     ("B5", "B13", "under", "IN1 (GP2) to R2", False),
     ("B6", "B20", "under", "IN2 (GP3) to R5", False),
+    ("G24", "G19", "under", "MOTOR B to strip 19, for C2", False),
     ("J18", "TP18", "under", "Q1 source to +5V", True),
     ("J25", "TP25", "under", "Q4 source to +5V", True),
     ("A18", "BN18", "under", "Q2 source to GND", True),
@@ -127,7 +129,7 @@ MOD_TOP = ["5V", "GND", "3V3", "20", "19", "18", "15", "14", "9", "8"]         #
 MOD_OMIT = {"15", "9"}
 J1_COLS = range(4, 13)
 LABEL_BELOW = set()
-LABEL_RIGHT = {"R7"}
+LABEL_RIGHT = {"R7", "C2"}
 LABEL_LEFT = {"C3"}
 HEADER = ["CON", "SDA", "SCL", "PSH", "TRA", "TRB", "BAK", "GND", "VCC"]
 
@@ -328,6 +330,8 @@ def two_pin(s, kind, ref, value, holes):
         s.circle(mx, my, 0.27 * P, fill="#e8a33a", stroke="#9a6010")
         left = ref in LABEL_LEFT
         lx = mx - 0.38 * P if left else mx + 0.38 * P
+        if ref in LABEL_RIGHT:                     # clear of the far pad
+            lx = max(x1, x2) + 0.25 * P
         s.text(lx, my + 4, f"{ref} {value}", size=10, anchor="end" if left else "start",
                fill="#7a4a00", weight="bold")
     elif kind == "elco":

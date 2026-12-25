@@ -311,5 +311,5 @@ method differs from the keystone's:
 | Firmware round trip | Emit or check the ESPHome `substitutions:` pin map against the placed board so they can't drift apart. |
 
 The data in `draw_layout.py` is a ready-made fixture for all of these: one
-board, 21 parts, 20 jumpers and links, 10 off-board wires and 21 expected
+board, 21 parts, 21 jumpers and links, 10 off-board wires and 21 expected
 nets, all currently passing.

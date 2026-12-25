@@ -225,6 +225,12 @@ strips, F–J and A–E, and they are not joined across the channel.
   solder side from B5 / B6 to B13 / B20. The 10 kΩ boot pull‑down goes from
   base to emitter rather than from the GPIO to GND. The effect is the same:
   a floating GPIO leaves the transistor off and both motor pins grounded.
+- **C2 (100 nF across the motor)** stands in I17–I19 at 5.08 mm spacing.
+  A solder‑side wire from G24 to G19 brings MOTOR B to strip 19, so the
+  capacitor doesn't have to reach across the seven columns between the two
+  motor outputs. C2 and the other 100 nF capacitors are non‑polar ceramics
+  (X7R, 50 V, marked 104); C2 has to be, because the bridge reverses the
+  voltage across the motor.
 - **Source links:** the source leg of each MOSFET is linked to its rail on
   the solder side, from the leg's own pad (or bend the leg over to the rail
   pad).
