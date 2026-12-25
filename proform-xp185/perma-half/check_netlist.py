@@ -69,7 +69,7 @@ expect = {
  "GATE_A": ["Q1.G", "Q2.G", "Q3.C", "R1.1"], "GATE_B": ["Q4.G", "Q5.G", "Q6.C", "R4.1"],
  "OUT_A": ["Q1.D", "Q2.D", "RJ1", "C2.1"], "OUT_B": ["Q4.D", "Q5.D", "RJ2", "C2.2"],
  "CON": ["U1.20", "CN1.CON"], "SDA": ["U1.19", "CN1.SDA"], "SCL": ["U1.18", "CN1.SCL"],
- "PSH": ["U1.4", "CN1.PSH"], "TRA": ["U1.14", "CN1.TRA"], "TRB": ["U1.5", "CN1.TRB"],
+ "PSH": ["U1.4", "CN1.PSH"], "TRA": ["U1.14", "CN1.TRA"], "TRB": ["U1.1", "CN1.TRB"],
  "BAK": ["U1.8", "CN1.BAK"],
 }
 ok = True
@@ -85,7 +85,7 @@ if len(set(roots.values())) != len(roots):
     for n, r in roots.items(): inv.setdefault(r, []).append(n)
     print("!! shorted nets:", [v for v in inv.values() if len(v) > 1])
 # every pin lands on an expected net (or is a known spare)
-spare = {"U1.TX", "U1.RX", "U1.0", "U1.1"}
+spare = {"U1.TX", "U1.RX", "U1.0", "U1.5"}
 listed = {m for members in expect.values() for m in members}
 for p in pins:
     if p not in listed and p not in spare:

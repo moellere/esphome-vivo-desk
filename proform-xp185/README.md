@@ -59,14 +59,14 @@ side, so the motor's stall current is under 600 mA.
 | Pot wiper | GPIO6 | GPIO34 | ADC1 |
 | Reed switch | GPIO7 | GPIO27 | other side to GND |
 | OLED SDA / SCL | GPIO19 / GPIO18 | GPIO21 / GPIO22 | 3V3 and GND to the module |
-| Encoder A / B | GPIO14 / GPIO5 | GPIO16 / GPIO17 | internal pull‑ups |
+| Encoder A / B | GPIO14 / GPIO1 | GPIO16 / GPIO17 | internal pull‑ups |
 | Encoder push (PSH) | GPIO4 | GPIO25 | internal pull‑up |
 | Back (BAK / KEY0) | GPIO8 | GPIO26 | internal pull‑up |
 | Confirm (CON / KEY1) | GPIO20 | GPIO33 | internal pull‑up |
 
 For the DevKitC, set `esp_board: esp32dev` and the pins from the comment
 block in the YAML; the S3 Super Mini and S3‑Zero maps are there too.
-On the C6, GPIO4, GPIO5 and GPIO8 are strapping pins. They are safe for
+On the C6, GPIO4 and GPIO8 are strapping pins. They are safe for
 the encoder and buttons because those idle high on pull‑ups and are only
 read after boot. GPIO9 (BOOT strap) and GPIO15 (on‑board LED) are not used.
 
@@ -200,13 +200,17 @@ strips, F–J and A–E, and they are not joined across the channel.
   socket positions). GP15 drives the on‑board LED, which would hold a
   pulled‑up input low. GP9 is the BOOT strap, so an encoder phase sitting
   low at power‑up would stop the board booting. Strips 7 and 9 then carry
-  PSH and TRB from GP4 and GP5 instead.
+  PSH and TRB from GP4 and GP1 instead.
 - **CN1**, a 1×9 male header at I4–I12, is in the OLED/EC11 module's own pin
   order (CON SDA SCL PSH TRA TRB BAK GND VCC), so the cable is a straight
   9‑way Dupont lead. CON, SDA, SCL, TRA and BAK (GP20, 19, 18, 14, 8) reach
-  it through their own strips. PSH (GP4) and TRB (GP5) come up on the
-  solder side, A7–H7 and A8–H9. GND comes from the rail (J11–TN11) and VCC
-  from the 3V3 strip (I3–G12, solder side).
+  it through their own strips. PSH (GP4) and TRB (GP1) come up on the
+  solder side, A7–H7 and A4–J9. GND comes from the rail (J11–TN11) and VCC
+  from the 3V3 strip (I3–G12, solder side). **Meter CN1's GND pin to U1's
+  GND before first power:** a GND jumper landed on the + rail instead of
+  TN11 still half works from the module's USB (the display comes up, then
+  goes blank with I2C errors), and puts 5 V on the module's ground when the
+  power port is used.
 - **Rails:** both + rails are 5 V and both − rails are GND, tied at columns
   27 and 28. The USB‑C breakout comes in at BP30 / BN30. U1's GND strip
   links to the top − rail at J2–TN2. There is no 3V3 rail: 3V3 is U1's
@@ -309,6 +313,16 @@ loop then decides the next burst, shorter as it gets close, and stops when
 the settled reading is within `deadband_v` of the target. A move that
 doesn't advance the wiper for `max_stalled_bursts` bursts, or runs past
 `stall_timeout_ms`, raises **Brake Motor Fault**.
+
+The motor is only driven while the pot looks connected. Every 2 s, and before
+each move, the loop checks that the wiper is between `pot_min_v` and
+`pot_max_v` and that it doesn't follow the ESP's internal pull‑up and
+pull‑down by more than `pot_open_swing_v` (an unplugged wiper floats at a
+believable voltage, so the range alone would miss it). If the check fails, the
+OLED shows **NO BRAKE**, Brake Motor Fault is on and the motor stays off. The
+last level asked for, including the one restored at boot, is applied as soon as
+the pot checks out, so **plugging the harness in while powered moves the
+brake.**
 
 Levels map to wiper voltages through the eight‑entry `level_volts` table.
 Magnetic drag rises steeply as the gap closes, so the useful tension lives in

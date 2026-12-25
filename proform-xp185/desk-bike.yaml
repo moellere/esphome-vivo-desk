@@ -29,7 +29,7 @@ substitutions:
   # --- Board and pin map -----------------------------------------------------
   # Default: ESP32-C6 Super Mini on the half-size Perma-Proto build
   # (perma-half/). GP6 is ADC1 (pot). GP20/19/18/14/8 run straight to the
-  # OLED/EC11 header in its own pin order; PSH and TRB come from GP4 / GP5
+  # OLED/EC11 header in its own pin order; PSH and TRB come from GP4 / GP1
   # because GP15 (on-board LED) and GP9 (BOOT strap) are left off the module's
   # header. Logs go to the C6's native USB.
   esp_board: esp32-c6-devkitc-1
@@ -40,7 +40,7 @@ substitutions:
   pin_sda: GPIO19          # OLED I2C SDA
   pin_scl: GPIO18          # OLED I2C SCL
   pin_enc_a: GPIO14        # rotary encoder phase A (TRA)
-  pin_enc_b: GPIO5         # rotary encoder phase B (TRB)
+  pin_enc_b: GPIO1         # rotary encoder phase B (TRB)
   pin_button: GPIO4        # encoder push-button (PSH)
   pin_back: GPIO8          # "Back" tactile button (BAK / KEY0)
   pin_confirm: GPIO20      # "Confirm" tactile button (CON / KEY1)
@@ -77,6 +77,13 @@ substitutions:
   progress_min_v: "0.015"     # a burst must move the wiper at least this much ...
   max_stalled_bursts: "6"     # ... or after this many non-moving bursts it is a fault
   stall_timeout_ms: "15000"   # absolute backstop for one move
+  # Pot check: the motor is only driven while the pot looks connected. An
+  # unplugged wiper floats at a believable voltage (0.5-0.7 V on the bench), so
+  # a voltage window alone misses it; it is found by how far the reading
+  # follows the ESP's internal pull-up and pull-down.
+  pot_min_v: "0.10"           # below this: shorted to GND, or pot supply open
+  pot_max_v: "3.20"           # above this: shorted to 3V3, or pot ground open
+  pot_open_swing_v: "1.50"    # pull-up minus pull-down reading above this: wiper open
 
   # --- ride tracking ---------------------------------------------------------
   encoder_resolution: "1"     # 1, 2 or 4: raise it if one detent moves more than one level
@@ -218,6 +225,30 @@ globals:
     type: int
     restore_value: no
     initial_value: '0'
+  - id: brake_ok             # the pot passed its last check
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: move_pending         # a level was set; move once the pot passes a check
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: probe_step           # pot check: 0 idle, 1..4 running
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: probe_wait           # ticks until the next idle check
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: probe_up             # reading with the internal pull-up on
+    type: float
+    restore_value: no
+    initial_value: 'NAN'
+  - id: probe_down           # reading with the internal pull-down on
+    type: float
+    restore_value: no
+    initial_value: 'NAN'
   - id: coast_return_level   # level to restore after "Back" (0 = none)
     type: int
     restore_value: no
@@ -266,13 +297,16 @@ sensor:
     pin_b:
       number: ${pin_enc_b}
       mode: INPUT_PULLUP
-      # C6: a strapping pin, safe here: idles high on a pull-up, only read after boot
-      ignore_strapping_warning: true
     resolution: ${encoder_resolution}
+    # cycle: false, or one click below level 1 would wrap to full brake
     on_clockwise:
-      - number.increment: resistance_level
+      - number.increment:
+          id: resistance_level
+          cycle: false
     on_anticlockwise:
-      - number.decrement: resistance_level
+      - number.decrement:
+          id: resistance_level
+          cycle: false
 
   # Raw pot ADC. update_interval: never -> sampled from the brake loop so the
   # log is not flooded with per-sample debug lines.
@@ -443,17 +477,16 @@ number:
           static const float LV[8] = { ${level_volts} };
           int level = (int) lroundf(x); if (level < 1) level = 1; if (level > 8) level = 8;
           id(target_v) = LV[level - 1];
-          id(motor_fault).publish_state(false);
-          // start a move: settle first (reads the pot with the motor off), then burst
+          // Stop, and ask for a move. The brake loop starts it once a fresh pot
+          // check passes, which also holds the boot-time move with no bike attached.
           id(brake_in1).turn_off();
           id(brake_in2).turn_off();
-          id(move_started) = millis();
-          id(brake_bursts) = 0;
-          id(stalled_bursts) = 0;
-          id(progress_pos) = NAN;
-          id(brake_phase) = 2;
-          id(brake_ticks) = ${settle_ticks};
-          id(moving) = true;
+          id(moving) = false;
+          id(brake_phase) = 0;
+          id(last_dir) = 0;
+          id(move_pending) = true;
+          id(probe_step) = 0;
+          id(probe_wait) = 0;
           ESP_LOGI("brake", "Level %d -> target %.3f V", level, id(target_v));
       - component.update: oled
 
@@ -553,6 +586,7 @@ button:
     on_press:
       - lambda: |-
           id(moving) = false;
+          id(move_pending) = false;
           id(brake_phase) = 0;
           id(last_dir) = 0;
       - output.turn_off: brake_in2
@@ -567,6 +601,7 @@ button:
     on_press:
       - lambda: |-
           id(moving) = false;
+          id(move_pending) = false;
           id(brake_phase) = 0;
           id(last_dir) = 0;
       - output.turn_off: brake_in1
@@ -581,6 +616,7 @@ button:
     on_press:
       - lambda: |-
           id(moving) = false;
+          id(move_pending) = false;
           id(brake_phase) = 0;
           id(last_dir) = 0;
       - output.turn_off: brake_in1
@@ -600,8 +636,11 @@ display:
           uint32_t s = id(ride_seconds);
 
           // Row 1: level (left) / rpm (right)
-          it.printf(0, 0, id(font3), TextAlign::TOP_LEFT, "LVL %d",
-                    (int) id(resistance_level).state);
+          if (id(brake_ok))
+            it.printf(0, 0, id(font3), TextAlign::TOP_LEFT, "LVL %d",
+                      (int) id(resistance_level).state);
+          else
+            it.print(0, 0, id(font3), TextAlign::TOP_LEFT, "NO BRAKE");
           it.printf(127, 0, id(font3), TextAlign::TOP_RIGHT, "%.0f rpm", rpm);
 
           // Row 2: ride clock, big
@@ -667,7 +706,9 @@ display:
           it.printf(0, 36, id(font3), TextAlign::TOP_LEFT, "tgt  %.3f V", id(target_v));
           it.printf(0, 63, id(font1), TextAlign::BASELINE_LEFT, "LVL %d  %s  B%d",
                     (int) id(resistance_level).state, id(moving) ? "MOVING" : "IDLE", id(brake_bursts));
-          if (id(motor_fault).state)
+          if (!id(brake_ok))
+            it.print(127, 63, id(font1), TextAlign::BASELINE_RIGHT, "NO BRAKE");
+          else if (id(motor_fault).state)
             it.print(127, 63, id(font1), TextAlign::BASELINE_RIGHT, "FAULT");
 
 interval:
@@ -757,8 +798,54 @@ interval:
             else        ESP_LOGI("brake", "%s: pos %.3f V, target %.3f V after %d bursts", why, id(brake_pos), id(target_v), id(brake_bursts));
           };
 
-          if (!id(moving)) {                       // idle: clean reading for the display
-            float v = read_pot(); if (!isnan(v)) id(brake_pos) = v;
+          if (!id(moving)) {
+            // Check the pot every 2 s, and at once when a move is waiting. Each
+            // step gets a full tick, so the wiper's 100 nF filter has settled.
+            const gpio_num_t pot = (gpio_num_t) atoi(&"${pin_pot}"[4]);   // "GPIO6" -> 6
+            switch (id(probe_step)) {
+              case 0: {                            // idle: clean reading for the display
+                float v = read_pot(); if (!isnan(v)) id(brake_pos) = v;
+                if (id(probe_wait) > 0) { id(probe_wait)--; return; }
+                gpio_pulldown_dis(pot); gpio_pullup_en(pot);
+                id(probe_step) = 1;
+                return;
+              }
+              case 1:
+                id(probe_up) = read_pot();
+                gpio_pullup_dis(pot); gpio_pulldown_en(pot);
+                id(probe_step) = 2;
+                return;
+              case 2:
+                id(probe_down) = read_pot();
+                gpio_pulldown_dis(pot);
+                id(probe_step) = 3;
+                return;
+              case 3:                              // pulls off, let it settle
+                id(probe_step) = 4;
+                return;
+            }
+            id(probe_step) = 0; id(probe_wait) = 40;
+            float v = read_pot();
+            float swing = id(probe_up) - id(probe_down);
+            bool ok = !isnan(v) && !isnan(swing) && v >= ${pot_min_v} && v <= ${pot_max_v} && swing <= ${pot_open_swing_v};
+            static float noted = NAN;              // report on a change, and once per level asked for
+            if (ok != id(brake_ok) || id(target_v) != noted) {
+              noted = id(target_v);
+              if (ok) ESP_LOGI("brake", "Pot OK: %.3f V (swing %.3f V)", v, swing);
+              else    ESP_LOGW("brake", "NO BRAKE: pot %.3f V, swing %.3f V; motor held off", v, swing);
+              if (!ok || !id(brake_ok)) id(motor_fault).publish_state(!ok);
+            }
+            id(brake_ok) = ok;
+            if (!ok || !id(move_pending)) return;
+            id(move_pending) = false;              // start the move: settle, then burst
+            id(motor_fault).publish_state(false);
+            id(move_started) = millis();
+            id(brake_bursts) = 0;
+            id(stalled_bursts) = 0;
+            id(progress_pos) = NAN;
+            id(brake_phase) = 2;
+            id(brake_ticks) = ${settle_ticks};
+            id(moving) = true;
             return;
           }
           if (isnan(id(target_v))) { finish(false, "no target"); return; }
@@ -776,6 +863,7 @@ interval:
           float pos = read_pot();
           if (isnan(pos)) { id(brake_ticks) = 1; return; }
           id(brake_pos) = pos;
+          if (pos < ${pot_min_v} || pos > ${pot_max_v}) { id(brake_ok) = false; finish(true, "Pot out of range"); return; }
           float err = id(target_v) - pos;
           if (fabsf(err) <= ${deadband_v}) { finish(false, "Reached"); return; }
 
