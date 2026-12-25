@@ -139,7 +139,7 @@ as checks a tool could run or apply.
    G and S on the board.
 6. **Rails.**
    - Tie the top and bottom rails with heavy jumpers near the power entry.
-   - Put the bulk capacitor right at the entry.
+   - Put the bulk capacitor on the rails at the bridge. It was first placed at the power entry (column 30), then moved to TP14/TN13, beside bridge A, to clear the corner by the port bay. The rails run the full length, so the net is unchanged.
    - Add one 100 nF capacitor at the bridge.
    - Leave no 3V3 rail when only a few points need 3V3: wire those strips from the module's 3V3 strip instead.
 7. **Off-board conductors.**

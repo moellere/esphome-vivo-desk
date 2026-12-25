@@ -71,7 +71,7 @@ PARTS = [
     ("R5", "res", "1k", ["D20", "D22"], "IN2 to base B"),
     ("R6", "res", "10k", ["E21", "E22"], "base B to GND (motor off at boot)"),
     ("R7", "res", "10k", ["B10", "B11"], "reed pull-up to 3V3"),
-    ("C1", "elco", "470uF 10V", ["TP30", "TN30"], "bulk, + on TP"),
+    ("C1", "elco", "470uF 10V", ["TP14", "TN13"], "bulk, + in TP14, stripe (-) in TN13"),
     ("C2", "cap", "100nF", ["I17", "I19"], "across the motor (MOTOR B brought to strip 19)"),
     ("C3", "cap", "100nF", ["A9", "BN9"], "pot wiper filter"),
     ("C4", "cap", "100nF", ["TP21", "TN21"], "bridge rail"),
