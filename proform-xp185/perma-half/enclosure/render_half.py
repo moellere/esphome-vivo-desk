@@ -32,12 +32,15 @@ def obj(m, colour, opacity=1.0, edges=True, dz=0.0):
 
 tray, lid = load("tray.stl"), load("lid.stl")
 zt = tray.bounds[1][2]                                   # lid underside
+# lid.stl is exported face down for printing: turn it face up and set its 2.5 mm plate on the tray
+lid.apply_transform(trimesh.transformations.rotation_matrix(np.pi, (1, 0, 0)))
+lid.apply_translation((0, 0, zt + 2.5 - lid.bounds[1][2]))
 board = blk(81, 51, 1.6, 0, 0, 6.0)
 parts = [blk(9, 4.5, 19.5, x, y, 7.6) for x in (3.82, 21.6) for y in (14.0, -14.0)]   # TO-220s, columns 17 / 24, rows J / A
 esp = blk(25.6, 18, 15.5, -25.4, -1.27, 7.6)   # C6 Super Mini on its sockets
 ks = blk(33, 14.6, 20.2, 77.7 - 16.5, 12.0, 6.0)        # jack inside the cage (15 wide inside)
 usb = blk(15, 12, 3.2, 69.0, -14.0, 7.4)
-module = blk(66, 36, 15, (tray.bounds[0][0] + tray.bounds[1][0]) / 2, 0, zt - 22)
+module = blk(66, 36, 19.3, (tray.bounds[0][0] + tray.bounds[1][0]) / 2, 0, zt - 22)   # PCB 5.2 mm behind the face
 
 GREY, BLUE, GREEN, DARK, AMBER, PCB = "#d4d7dd", "#7f9fd6", "#2f8a4c", "#2b2f36", "#e0b040", "#1d3557"
 scenes = {
@@ -55,7 +58,7 @@ scenes = {
     ]),
     "lid": dict(w=1100, h=560, views=[
         dict(objs=[obj(lid, BLUE)], cam=[60, -110, 160], title="lid, top"),
-        dict(objs=[obj(lid, BLUE)], cam=[60, -110, -140], title="lid, underside: module posts"),
+        dict(objs=[obj(lid, BLUE)], cam=[60, -110, -140], title="lid, underside: posts, encoder pocket, button recesses"),
     ]),
 }
 

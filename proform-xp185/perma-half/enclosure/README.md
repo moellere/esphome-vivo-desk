@@ -16,10 +16,11 @@ Outside 122.5 × 57 × 51.6 mm with the lid on.
 | Part | Print | Notes |
 |---|---|---|
 | `tray.stl` | 1, open side up, no supports | See the list below. |
-| `lid.stl` | 1, upside down | The OLED/EC11 module carried as in the full‑size enclosure: bevelled window, Ø7.6 bushing hole, two 12 × 7.5 key openings, four 7 mm M3 posts. Countersunk M3 holes at the corners. Module centred on the lid (`mod_x` moves it). |
+| `lid.stl` | 1, face down as exported, no supports | Carries the OLED/EC11 module close behind the face: its PCB sits 5.2 mm behind it. See [Lid](#lid). |
+| `lid_test.stl` | 1, before the lid | The 70 × 40 mm part of the lid around the module. Check the window, the shaft and both buttons on it before printing the whole lid. |
+| `button.stl` | 2, disc down | Inserts for the Back and Confirm switches. |
 | `fit_test.stl` | 1, first, upright like the tray | Three pieces cut from the tray itself, 54 × 23 × 33 mm overall: the keystone cage, the USB‑C power port with its shelf, and the ESP USB‑C opening. Snap a jack into the cage and plug both USB‑C cables before printing the whole tray. |
-| keycaps | 2 | The same caps as the full‑size enclosure: [`../../enclosure/keycap.stl`](../../enclosure/keycap.stl). |
-| knob | 1 | The same knob as the full‑size enclosure, for the EC11's knurled shaft: [`../../enclosure/knob.stl`](../../enclosure/knob.stl). Try [`knob_fit_test.stl`](../../enclosure/knob_fit_test.stl) first. |
+| knob | optional | Any knob for the EC11's shaft. To print one, use the full‑size enclosure's [`knob.stl`](../../enclosure/knob.stl), and [`knob_fit_test.stl`](../../enclosure/knob_fit_test.stl) first. |
 
 What `tray.stl` includes:
 - **Board seat:** two M3 screw posts on the board's mounting holes (columns 1 and 30) and a ledge around the edge that stays clear of every pad. The board sits 4 mm above the floor, leaving room for the solder‑side wires.
@@ -28,6 +29,17 @@ What `tray.stl` includes:
 - **ESP32‑C6 Super Mini USB‑C** opening in the −X end wall.
 - **Vents** on both long walls.
 - **Lid bosses:** four hanging M3 bosses that start high enough to clear everything on the board.
+
+## Lid
+
+The module mount follows the proportions of [thingiverse.com/thing:7062626](https://www.thingiverse.com/thing:7062626), so the display sits nearly flush. The first version held the module on 7 mm posts, which left the display much too deep.
+
+- **Window:** 32 × 16 mm at the glass, bevelled over 3 mm to 2.9 mm wider per side at the face.
+- **Encoder:** a pocket behind the face leaves a 0.5 mm skin, with a Ø8 hole for the shaft. No bushing nut is needed.
+- **Buttons:** Ø6 holes with a Ø8 recess behind them. Each insert's disc sits in the recess, so it can't fall out once the module is on.
+- **Module posts:** four, for M3 × 6 screws. Longer screws would come through the face.
+- **Lid screws:** countersunk M3 holes at the corners.
+- `mod_x` moves the module along the lid; it is centred by default.
 
 ## Layout
 
@@ -57,12 +69,12 @@ What `tray.stl` includes:
 - U1;
 - the keystone jack, inside the cage between the ridges and as a block behind it;
 - the USB‑C breakout;
-- the module and cable under the lid;
+- the module and cable under the lid, and the module's glass, encoder and header solder tips against the lid;
 - a USB‑C plug in the ESP opening.
 
 It also checks those blocks against each other, and that the board bears on its seat and the plug and keystone openings are clear. It prints `FIT OK` or names each clash, and exits non‑zero on a clash. The keystone jack stand‑in is a fixed 14.5 × 19.8 mm body (`ks_jack`), so narrowing the cage (`ks_w` 14) or raising the ridges (`ks_ridge_h` 3) is reported as a clash.
 
-Not printed yet. The keystone cage comes from a plate you have already printed, so the USB‑C heights are the main thing to confirm on `fit_test.stl` and against your actual sockets.
+Printed so far, in PETG: the tray, whose keystone cage fits its jack, and `lid_test.stl` with the button inserts. The full lid is still to be printed.
 
 ## Assembly
 
@@ -70,7 +82,7 @@ Not printed yet. The keystone cage comes from a plate you have already printed, 
 2. Screw the board to the posts with two M3 × 6 screws. Fit the left screw before plugging U1 into its sockets.
 3. Glue the USB‑C breakout to its shelf, receptacle into the slot.
 4. Push the keystone jack into its opening from inside until the latch clicks.
-5. Fit the keycaps into the lid, then screw the module to the lid posts from below with M3 × 8. Fit the bushing nut, then push the knob onto the shaft.
+5. Lay the lid face down, drop a button insert into each recess, then screw the module to the four posts with M3 × 6. Push the knob onto the shaft.
 6. Plug in the 9‑way cable and close the lid with four M3 × 8 screws.
 
 Every value is in the `P` dict at the top of `enclosure_half.py`. A `params.json` in the output directory overrides any of them, for example the `ks_*` cage values, `esp_z_above_board`, `pwr_z`, `bay` or `mod_x`.

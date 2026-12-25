@@ -237,7 +237,7 @@ headless Chromium.
   - the module;
   - the keystone jack, in the cage and behind it;
   - the breakout;
-  - the module stack under the lid;
+  - the module stack under the lid, and its glass, encoder and solder tips against the lid;
   - a USB-C plug.
 
   The blocks are also checked against each other, and the board must bear on its seat. A broken parameter set (bay too short) was used to confirm the check reports clashes. The C6 swap changed only the module stand-in and its receptacle offset; the STLs came out identical.
@@ -247,6 +247,7 @@ headless Chromium.
 
   An earlier version printed a separate coupon with three keystone opening sizes, since no keystone had been proven yet. Cutting the pieces from the tray means the test print can't drift from the real part.
 - **Printed parts list:** the user asked for a knob STL that had never been made. The enclosure had keycaps for the two keys, but nothing had been designed for the encoder. Every control on the module needs its printed part: a keycap per key and a knob per shaft.
+- **Display depth:** the first lid copied the full-size enclosure's 7 mm module posts and passed the fit check, but the display sat far too deep and the user rejected the print. The check only finds clashes, so it can't tell that a part sits too far away. The depth now comes from a reference faceplate the user pointed to (module PCB 5.2 mm behind the face), with stand-ins for the glass and encoder. A 70 × 40 mm section of the lid was printed and approved before the full lid. A generator should treat the glass-to-face distance as a target with a limit.
 
 ## Copying a reference part
 

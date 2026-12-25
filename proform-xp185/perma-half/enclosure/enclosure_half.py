@@ -295,7 +295,7 @@ for name, e in (("ESP USB-C plug path", bx(W + C + P["esp_face_in"] + 1, 12.4, 6
     if v > 0.5:
         problems.append(f"{name} blocked: {v:.1f} mm^3")
 
-# export the lid face down and the keycap flange down
+# export the lid face down, ready to print
 lid.apply_transform(trimesh.transformations.rotation_matrix(np.pi, (1, 0, 0), (mid_x, 0, 0)))
 lid_test.apply_transform(trimesh.transformations.rotation_matrix(np.pi, (1, 0, 0), (mod_x, 0, 0)))
 for part in (lid, lid_test):
