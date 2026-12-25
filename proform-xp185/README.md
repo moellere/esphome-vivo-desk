@@ -225,6 +225,9 @@ strips, F–J and A–E, and they are not joined across the channel.
   solder side from B5 / B6 to B13 / B20. The 10 kΩ boot pull‑down goes from
   base to emitter rather than from the GPIO to GND. The effect is the same:
   a floating GPIO leaves the transistor off and both motor pins grounded.
+- **C1 (470 µF)** stands across the top rails at columns 13–14: + lead in
+  TP14, stripe (−) lead in TN13. An 8 mm can clears Q1. A 10 mm can may touch
+  Q1's top corner, so lean it slightly toward column 12.
 - **C2 (100 nF across the motor)** stands in I17–I19 at 5.08 mm spacing.
   A solder‑side wire from G24 to G19 brings MOTOR B to strip 19, so the
   capacitor doesn't have to reach across the seven columns between the two
