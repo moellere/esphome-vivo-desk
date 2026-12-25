@@ -8,12 +8,14 @@ Outputs:
                 keystone plate, keystone_extended_locks.stl), a USB-C power breakout port and
                 shelf beside it, the ESP32-C6 Super Mini's USB-C exposed on the -X end
                 wall, vents, and four hanging bosses for the lid screws
-  lid.stl       flat lid carrying the OLED/EC11 module (window, bushing hole, key
-                openings, four M3 posts); print upside down
+  lid.stl       lid carrying the OLED/EC11 module close behind its face: window,
+                bushing hole, key openings, four short M3 posts, and pockets in the
+                underside for the glass, encoder and switches. Exported face down,
+                ready to print
+  keycap.stl    cap for the two tact switches (print 2), flange down
   fit_test.stl  three pieces cut from the tray itself (keystone cage, USB-C power
                 port, ESP USB-C opening), printed upright like the tray, to check fit
                 before printing the whole tray
-The keycaps are the same as the full-size enclosure's (../../enclosure/keycap.stl).
 
 All mm, Z up. Origin: x, y = centre of the board (x toward column 30, y toward
 row J / the TN rail); z = 0 at the underside of the tray floor.
@@ -58,10 +60,16 @@ P = dict(
     lid_thk=2.5,
     # module cutouts (module coords: origin = centre of its 4-hole pattern, +x toward the encoder)
     mod_holes=[(-29.5, 14.6), (29.5, 14.6), (-29.5, -14.6), (29.5, -14.6)],
-    mod_window=(-10.75, 2.0, 34.5, 19.0), window_bevel=1.0,
-    mod_shaft=(20.9, -0.15), shaft_hole_d=7.6,
-    mod_keys=[(20.95, 11.9), (20.95, -11.9)], key_w=12.0, key_h=7.5,
-    mod_post_h=7.0, mod_post_d=6.5, mod_post_screw_d=2.7,
+    mod_window=(-10.75, 2.0, 34.5, 19.0), window_bevel=1.2,
+    mod_shaft=(20.9, -0.15), shaft_hole_d=9.0,
+    mod_keys=[(20.95, 11.9), (20.95, -11.9)], key_w=9.0, key_h=7.0,
+    mod_post_h=3.0, mod_post_d=5.5, mod_post_screw_d=2.7, mod_post_skin=0.8,
+    # module heights above its PCB, measured (WireStudio library, oled-knob-13)
+    mod_glass_h=3.6, mod_switch_h=3.7, mod_enc_h=4.5, mod_gap=0.2,
+    mod_glass=(-10.75, 0.0, 34.75, 23.25), mod_enc=(12.0, 13.4), mod_bushing=(7.0, 7.0),
+    # pockets in the lid's underside (module coords x0, x1, half-height)
+    pocket_glass=(-29.0, 28.2, 13.4), pocket_enc=(13.2, 28.2, 16.8),
+    cap_clear=0.25, cap_flange=1.0, cap_flange_t=0.7, cap_protrude=1.2,
     mod_x=None,                                # module centre along the lid; None = centred
 )
 if os.path.exists(os.path.join(OUT, "params.json")):
@@ -192,9 +200,16 @@ tray = union([tray, sleeve, base] + ridges)
 mod_x = mid_x if P["mod_x"] is None else P["mod_x"]
 def m(xy): return (mod_x + xy[0], xy[1])
 
+z_pcb = z_top - P["mod_post_h"]                  # module PCB, component side
+z_face = z_top + P["lid_thk"]
+def pocket(x0, x1, hy, ceiling):                 # from below the lid up to z_pcb + ceiling
+    return bx(x1 - x0, 2 * hy, z_pcb + ceiling - z_top + 1, *m(((x0 + x1) / 2, 0)), z_top - 1)
+
 lid = bx(out_x, out_y, P["lid_thk"], mid_x, 0, z_top)
-lid = union([lid] + [cyl(P["mod_post_d"], P["mod_post_h"], *m(h), z_top - P["mod_post_h"]) for h in P["mod_holes"]])
-lc = [cyl(P["mod_post_screw_d"], P["mod_post_h"] + 0.5, *m(h), z_top - P["mod_post_h"] - 0.3) for h in P["mod_holes"]]
+z_glass, z_enc = P["mod_glass_h"] + P["mod_gap"], P["mod_enc_h"] + P["mod_gap"]
+lid = diff(lid, [pocket(*P["pocket_glass"], z_glass), pocket(*P["pocket_enc"], z_enc)])
+lid = union([lid] + [cyl(P["mod_post_d"], z_face - 0.5 - z_pcb, *m(h), z_pcb) for h in P["mod_holes"]])
+lc = [cyl(P["mod_post_screw_d"], z_face - P["mod_post_skin"] - z_pcb + 0.3, *m(h), z_pcb - 0.3) for h in P["mod_holes"]]
 wx, wy, ww, wh = P["mod_window"]; b = P["window_bevel"]
 lc.append(frustum(ww, wh, ww, wh, z_top - 1, z_top + P["lid_thk"] - b, *m((wx, wy))))
 lc.append(frustum(ww, wh, ww + 2 * b, wh + 2 * b, z_top + P["lid_thk"] - b - 0.01, z_top + P["lid_thk"] + 0.5, *m((wx, wy))))
@@ -205,6 +220,13 @@ for (x, y) in bosses:
     lc.append(cyl(P["lid_hole_d"], P["lid_thk"] * 3, x, y, z_top - P["lid_thk"]))
     lc.append(cyl(P["head_d"], P["head_t"] + 0.01, x, y, z_top + P["lid_thk"] - P["head_t"]))
 lid = diff(lid, lc)
+
+# keycap: flange under the lid's skin, resting on the switch; stem through the opening
+cap_z0 = z_pcb + P["mod_switch_h"] + 0.1
+sw, sh, fl = P["key_w"] - 2 * P["cap_clear"], P["key_h"] - 2 * P["cap_clear"], 2 * P["cap_flange"]
+cap = union([bx(sw + fl, sh + fl, P["cap_flange_t"], 0, 0, cap_z0),
+             bx(sw, sh, z_face + P["cap_protrude"] - cap_z0, 0, 0, cap_z0)])
+caps = [cap.copy().apply_translation((*m(k), 0)) for k in P["mod_keys"]]
 
 # ---------------------------------------------------------------- fit-test pieces (cut from the tray, print upright)
 pieces = [
@@ -231,13 +253,24 @@ env = {
     "USB-C breakout": bx(15.0, 12.0, P["pwr_pcb_t"] + P["pwr_rcpt_h"], cx1 - 7.5, P["pwr_y"], shelf_top),
     "ESP USB-C plug": bx(20.0, 12.4, 6.5, ox0 - 20.0 / 2 + W + C + P["esp_face_in"], P["esp_y"], ez - 3.25),
 }
+gx, gy, gw, gh = P["mod_glass"]; bd, bl = P["mod_bushing"]
+env.update({
+    "module PCB": bx(65.0, 35.0, 1.5, mod_x, 0, z_pcb - 1.5),
+    "OLED glass": bx(gw, gh, P["mod_glass_h"], *m((gx, gy)), z_pcb),
+    "encoder body": bx(*P["mod_enc"], P["mod_enc_h"], *m(P["mod_shaft"]), z_pcb),
+    "encoder bushing": cyl(bd, bl, *m(P["mod_shaft"]), z_pcb + P["mod_enc_h"]),
+    "switch 1": bx(6.2, 6.2, P["mod_switch_h"], *m(P["mod_keys"][0]), z_pcb),
+    "switch 2": bx(6.2, 6.2, P["mod_switch_h"], *m(P["mod_keys"][1]), z_pcb),
+    "keycap 1": caps[0], "keycap 2": caps[1],
+})
 problems = []
 for name, e in env.items():
+    limit = 0.5 if name in ("board", "parts on the board") else 0.05
     for part, mesh in (("tray", tray), ("lid", lid)):
         if name == "board" and part == "tray":
             continue                      # the board sits on the posts and the ledge by design
         v = inter(mesh, e).volume
-        if v > 0.5:
+        if v > limit:
             problems.append(f"{name} hits the {part}: {v:.1f} mm^3")
 # the envelopes must not overlap each other either (the board and the parts on it are one stack)
 names = list(env)
@@ -245,7 +278,8 @@ for i, a in enumerate(names):
     for bname in names[i + 1:]:
         if {a, bname} in ({"board", "parts on the board"},     # one stack
                           {"parts on the board", "ESP USB-C plug"},   # the plug mates with U1's receptacle
-                          {"keystone jack in the cage", "keystone jack body"}):  # one jack
+                          {"keystone jack in the cage", "keystone jack body"},  # one jack
+                          {"module + cable under the lid", "module PCB"}):
             continue
         v = inter(env[a], env[bname]).volume
         if v > 0.5:
@@ -261,7 +295,12 @@ for name, e in (("ESP USB-C plug path", bx(W + C + P["esp_face_in"] + 1, 12.4, 6
     if v > 0.5:
         problems.append(f"{name} blocked: {v:.1f} mm^3")
 
-for name, mesh in (("tray", tray), ("lid", lid), ("fit_test", coupon)):
+# export the lid face down and the keycap flange down
+lid.apply_transform(trimesh.transformations.rotation_matrix(np.pi, (1, 0, 0), (mid_x, 0, 0)))
+for part in (lid, cap):
+    part.apply_translation((0, 0, -part.bounds[0][2]))
+print(f"OLED glass {z_face - z_pcb - P['mod_glass_h']:.1f} mm behind the face")
+for name, mesh in (("tray", tray), ("lid", lid), ("keycap", cap), ("fit_test", coupon)):
     assert all(b.is_watertight for b in mesh.split(only_watertight=False)), name
     mesh.export(os.path.join(OUT, f"{name}.stl"))
     print(f"{name}: {np.round(mesh.bounds[1] - mesh.bounds[0], 1)} mm, {len(mesh.faces)} faces")
