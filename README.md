@@ -107,6 +107,11 @@ The handset⇄brain protocol (ASCII frames, `:cmd data checksum;`, 19200 8N1) is
 documented in [`docs/PROTOCOL.md`](docs/PROTOCOL.md), including the height frame
 format, command frames, the heartbeat, and the checksum.
 
+## Related
+
+The under-desk exercise bike that used to live in `proform-xp185/` has its own
+repository: [esphome-desk-bike](https://github.com/moellere/esphome-desk-bike).
+
 ## License
 
 [MIT](LICENSE).
