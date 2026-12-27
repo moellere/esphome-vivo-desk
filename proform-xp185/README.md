@@ -402,6 +402,22 @@ A ride ends after 15 minutes without pedaling, or at once on Reset Ride. Rides
 under a minute aren't logged. The OLED still shows the bike's own ride clock,
 which restarts at 0:00 with the bike.
 
+### Dashboard
+
+[`homeassistant/`](homeassistant/) has a dashboard with the next milestone on a
+map, the current ride, totals, distance and time per day, and recent rides.
+
+1. Copy `desk-bike-map.js` to `<config>/www/desk-bike/`.
+2. Under **Settings → Dashboards → ⋮ → Resources**, add
+   `/local/desk-bike/desk-bike-map.js` as a JavaScript module.
+3. Create an empty dashboard, open its raw configuration editor and paste
+   `dashboard.yaml` (check the entity ids, as for the package).
+
+The map lays your lifetime distance along the milestone's real route: orange is
+ridden, grey is still to go. Routes are a few waypoints joined by straight
+lines. The names and distances mirror the milestone table in `desk-bike.yaml`,
+so change both together.
+
 ## Heart rate
 
 Set `hrm_mac`. On boot with the strap on, the ESPHome log lists nearby BLE

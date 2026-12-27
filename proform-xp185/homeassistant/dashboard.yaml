@@ -1,0 +1,86 @@
+# Desk Bike dashboard (raw configuration). Needs desk_bike_package.yaml, and
+# desk-bike-map.js as a dashboard resource (JavaScript module).
+title: Desk Bike
+views:
+  - title: Desk Bike
+    path: desk-bike
+    icon: mdi:bike
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Next milestone
+            icon: mdi:map-marker-path
+          - type: custom:desk-bike-map
+            entity: sensor.desk_bike_total_distance
+            grid_options: {columns: full, rows: 8}
+      - type: grid
+        cards:
+          - type: heading
+            heading: This ride
+            icon: mdi:bike-fast
+          - {type: tile, entity: sensor.desk_bike_current_ride_time, name: Time}
+          - {type: tile, entity: sensor.desk_bike_current_ride_distance, name: Distance}
+          - {type: tile, entity: sensor.desk_bike_desk_bike_speed, name: Speed}
+          - {type: tile, entity: sensor.desk_bike_desk_bike_cadence, name: Cadence}
+          - type: tile
+            entity: number.desk_bike_desk_bike_resistance_level
+            name: Resistance
+            features: [{type: numeric-input, style: buttons}]
+            grid_options: {columns: full}
+          - type: heading
+            heading: Totals
+            icon: mdi:counter
+          - {type: tile, entity: sensor.desk_bike_total_distance, name: All time}
+          - {type: tile, entity: sensor.desk_bike_total_ride_time, name: Ride time}
+          - type: markdown
+            content: |-
+              {% set unit = state_attr('sensor.desk_bike_total_distance', 'unit_of_measurement') %}
+              | Today | This week | This month | This year |
+              |:-:|:-:|:-:|:-:|
+              |{% for p in ['today', 'this_week', 'this_month', 'this_year'] %} {{ states('sensor.desk_bike_distance_' ~ p) | float(0) | round(1) }} {{ unit }} |{% endfor %}
+      - type: grid
+        cards:
+          - type: heading
+            heading: Distance per day
+            icon: mdi:chart-bar
+          - type: statistics-graph
+            entities: [{entity: sensor.desk_bike_total_distance, name: Distance}]
+            stat_types: [change]
+            chart_type: bar
+            period: day
+            days_to_show: 30
+            hide_legend: true
+      - type: grid
+        cards:
+          - type: heading
+            heading: Riding time per day
+            icon: mdi:timer-outline
+          - type: statistics-graph
+            entities: [{entity: sensor.desk_bike_total_ride_time, name: Time}]
+            stat_types: [change]
+            chart_type: bar
+            period: day
+            days_to_show: 30
+            hide_legend: true
+      - type: grid
+        cards:
+          - type: heading
+            heading: Recent rides
+            icon: mdi:notebook-outline
+          - type: markdown
+            content: |-
+              {% set rides = state_attr('sensor.desk_bike_ride_log', 'rides') or [] %}
+              {% set miles = state_attr('sensor.desk_bike_total_distance', 'unit_of_measurement') == 'mi' %}
+              {% if rides %}
+              | Ended | Time | Distance |
+              |:--|--:|--:|
+              {% for r in rides[:10] -%}
+              | {{ as_datetime(r.ended).strftime('%m/%d %H:%M') }} | {{ r.minutes }} min | {{ r.miles if miles else r.km }} {{ 'mi' if miles else 'km' }} |
+              {% endfor %}
+              {% else %}
+              No finished rides yet. A ride is logged 15 minutes after you stop pedaling.
+              {% endif %}
