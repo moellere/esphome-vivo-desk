@@ -18,7 +18,7 @@ Perma-Proto (product 1609).
 | `../README.md` | Build notes for the board, using the same hole names. |
 | `enclosure/` | A printed tray and lid generated from the same board geometry, with its own fit check (see "Enclosure output" below). |
 | `enclosure/compare_ref.py` | Measures a reference part by slicing it, and compares a generated feature against it by volume (see "Copying a reference part"). |
-| `../enclosure/knob.py` | The encoder knob and a bore fit test, shared by both enclosures because the same module sits in both lids (see "Parts that mate with a component"). |
+| `enclosure/knob.py` | The encoder knob and a bore fit test, for the EC11 on the OLED/encoder module (see "Parts that mate with a component"). |
 
 The sheet holds:
 
@@ -277,7 +277,7 @@ was copied, not re-derived. Steps:
 
 ## Parts that mate with a component
 
-The knob (`../enclosure/knob.py`) is the one part made to fit a component
+The knob (`enclosure/knob.py`) is the one part made to fit a component
 rather than the board or the box. There was no reference part, so the
 method differs from the keystone's:
 
