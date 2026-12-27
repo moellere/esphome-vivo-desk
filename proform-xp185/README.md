@@ -35,16 +35,20 @@ takes heart rate from a BLE chest strap instead of the grips.
 
 ### 8‑pin harness from the base (measured on this bike)
 
-| Pin | Function | Goes to |
-|---|---|---|
-| 1 | Motor A | bridge output A |
-| 2 | Motor B | bridge output B |
-| 3 | Pot supply | **3V3** (not 5 V, so the wiper stays inside the ADC range) |
-| 4 | Pot wiper | `pin_pot` (GPIO6) |
-| 5 | Pot ground | GND |
-| 6 | Chassis ground | GND (common with 5 and 8 on the console PCB) |
-| 7 | Reed switch | `pin_reed` (GPIO7); 10 kΩ pull‑up to 3V3 on the board, internal pull‑up also on |
-| 8 | Reed switch return | GND |
+| Pin | Bike wire | Function | Goes to |
+|---|---|---|---|
+| 1 | blue | Motor A | bridge output A |
+| 2 | yellow | Motor B | bridge output B |
+| 3 | red | Pot supply | **3V3** (not 5 V, so the wiper stays inside the ADC range) |
+| 4 | white | Pot wiper | `pin_pot` (GPIO6) |
+| 5 | black | Pot ground | GND |
+| 6 | green/white | Chassis ground | GND (common with 5 and 8 on the console PCB) |
+| 7 | green | Reed switch | `pin_reed` (GPIO7); 10 kΩ pull‑up to 3V3 on the board, internal pull‑up also on |
+| 8 | gray | Reed switch return | GND |
+
+The colours are in connector order on this bike. Meter yours before connecting:
+a few ohms between 1 and 2 (motor), the highest pot reading between 3 and 5,
+and both motor wires open to everything else.
 
 Pins 1/2 reverse polarity across the motor to move the magnets toward or away
 from the flywheel. The console's own bridge used one 2N4401 + 2N4403 per
@@ -246,7 +250,9 @@ strips, F–J and A–E, and they are not joined across the channel.
   (wiper, GP6, 100 nF to GND at A9), 5 white/blue H2 (pot GND, at U1's GND
   strip), 6 green BN26 (chassis), 7 white/brown A10 (reed, GP7, 10 kΩ
   pull‑up R7), 8 brown BN10 (reed return). Each signal stays twisted with
-  its return.
+  its return. These are the Cat‑6 colours. The bike's own
+  wires use different ones (see the harness table), so go by pin number: a blue
+  bike wire is motor A, but the blue Cat‑6 wire is the wiper.
 
 The full wire list, jumper list and parts list are printed under the
 drawing. A netlist check run over the same data confirms every net and finds
