@@ -20,7 +20,7 @@ Outside 122.5 × 57 × 51.6 mm with the lid on.
 | `lid_test.stl` | 1, before the lid | The 70 × 40 mm part of the lid around the module. Check the window, the shaft and both buttons on it before printing the whole lid. |
 | `button.stl` | 2, disc down | Inserts for the Back and Confirm switches. |
 | `fit_test.stl` | 1, first, upright like the tray | Three pieces cut from the tray itself, 54 × 23 × 33 mm overall: the keystone cage, the USB‑C power port with its shelf, and the ESP USB‑C opening. Snap a jack into the cage and plug both USB‑C cables before printing the whole tray. |
-| knob | optional | Any knob for the EC11's shaft. To print one, use the full‑size enclosure's [`knob.stl`](../../enclosure/knob.stl), and [`knob_fit_test.stl`](../../enclosure/knob_fit_test.stl) first. |
+| knob | optional | Any knob for the EC11's shaft. To print one, use [`knob.stl`](knob.stl), and [`knob_fit_test.stl`](knob_fit_test.stl) first. |
 
 What `tray.stl` includes:
 - **Board seat:** two M3 screw posts on the board's mounting holes (columns 1 and 30) and a ledge around the edge that stays clear of every pad. The board sits 4 mm above the floor, leaving room for the solder‑side wires.

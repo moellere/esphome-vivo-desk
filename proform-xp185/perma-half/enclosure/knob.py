@@ -8,8 +8,7 @@ Outputs:
                      and +0.3 mm on the diameter, marked with 1, 2 and 3 grooves
                      down the side, to find the press fit on your printer
 
-The same module sits in both lids (../enclosure and ../perma-half/enclosure), so
-this knob fits both. It is 15 mm across, which leaves about 0.9 mm in plan between
+It fits both lids (this one and the archived full-size one). It is 15 mm across, which leaves about 0.9 mm in plan between
 it and the keycap stems 11.9 mm above and below the shaft.
 
 All mm. Origin: the knob's axis; z = 0 at the knob's bottom face (the shaft end),
