@@ -383,6 +383,25 @@ substitution to taste; `use_miles` switches the OLED and milestone text.
   Progress** show what's coming; the OLED's *Goals* page has the same with a
   progress bar.
 
+## What Home Assistant keeps
+
+`desk_bike_package.yaml` stores the numbers in Home Assistant, so a reboot,
+power cut or reflash of the bike doesn't lose them. The firmware needs nothing
+extra.
+
+| Entity | What it holds |
+|---|---|
+| Saved Level | The last resistance level. Set again when the bike comes back from a reboot; after a mere connection drop the bike's own level wins |
+| Total Distance, Total Ride Time | Running totals that only go up, built from the increases in the bike's readings |
+| Current Ride Time / Distance | This ride, carried across a reboot |
+| Last Ride Time / Distance | The last finished ride; long‑term statistics keep their history |
+| Ride Log | Number of rides, with the latest 50 in its `rides` attribute (end time, minutes, km, miles) |
+| Distance Today / This Week / Month / Year | Utility meters on Total Distance |
+
+A ride ends after 15 minutes without pedaling, or at once on Reset Ride. Rides
+under a minute aren't logged. The OLED still shows the bike's own ride clock,
+which restarts at 0:00 with the bike.
+
 ## Heart rate
 
 Set `hrm_mac`. On boot with the strap on, the ESPHome log lists nearby BLE
